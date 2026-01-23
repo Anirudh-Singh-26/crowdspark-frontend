@@ -74,7 +74,7 @@ a {
   text-decoration: inherit;
 }
 a:hover {
-  color: #f6f6f6;
+  transform: scale(1.1);
 }
 
 body {

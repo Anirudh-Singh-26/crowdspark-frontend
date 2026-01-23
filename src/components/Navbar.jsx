@@ -20,7 +20,7 @@ const Navbar = () => {
     if (!user || !isCampaignOwner) return;
 
     // console.log("📡 Joining personal socket room:", user._id);
-    socket.emit("join", user._id);
+    // socket.emit("join", user._id);
 
     const listener = (data) => {
       console.log("🔔 Received new backing:", data);

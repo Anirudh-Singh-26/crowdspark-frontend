@@ -40,12 +40,33 @@ export default function App() {
     fetchUser();
   }, [dispatch]);
 
+  // useEffect(() => {
+  //   if (user?._id) {
+  //     socket.emit("join", user._id);
+  //     // console.log("🧩 Joined socket room:", user._id);
+  //   }
+  // }, [user]);
   useEffect(() => {
-    if (user?._id) {
-      socket.emit("join", user._id);
-      // console.log("🧩 Joined socket room:", user._id);
-    }
+    if (!user?._id) return;
+
+    const joinRoom = () => {
+      if (user.role === "campaignOwner" || user.role === "admin") {
+        socket.emit("join", user._id);
+        console.log("✅ Joined socket room:", user._id);
+      }
+    };
+
+    // join immediately
+    joinRoom();
+
+    // IMPORTANT: rejoin after refresh / reconnect
+    socket.on("connect", joinRoom);
+
+    return () => {
+      socket.off("connect", joinRoom);
+    };
   }, [user]);
+
 
   if (!isAuthChecked) return null;
 

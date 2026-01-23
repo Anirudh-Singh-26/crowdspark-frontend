@@ -22,13 +22,17 @@ export default function AdminDashboard() {
 
       const sortedCampaigns = Array.isArray(campaignRes.data)
         ? campaignRes.data.sort(
-            (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+            (a, b) =>
+              new Date(b.createdAt || b.updatedAt) -
+              new Date(a.createdAt || a.updatedAt)
           )
         : [];
 
       const sortedUsers = Array.isArray(userRes.data)
         ? userRes.data.sort(
-            (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+            (a, b) =>
+              new Date(b.createdAt || b.updatedAt) -
+              new Date(a.createdAt || a.updatedAt)
           )
         : [];
 
@@ -153,11 +157,14 @@ export default function AdminDashboard() {
                 <p className="text-gray-600 mb-2">📧 {req.user?.email}</p>
                 <p className="text-gray-500 text-sm mb-4">
                   🕒 Requested:{" "}
-                  {new Date(req.createdAt).toLocaleDateString("en-IN", {
-                    year: "numeric",
-                    month: "short",
-                    day: "numeric",
-                  })}
+                  {new Date(req.createdAt || req.updatedAt).toLocaleDateString(
+                    "en-IN",
+                    {
+                      year: "numeric",
+                      month: "short",
+                      day: "numeric",
+                    }
+                  )}
                 </p>
                 <div className="flex gap-4">
                   <button
@@ -204,7 +211,9 @@ export default function AdminDashboard() {
                 </p>
                 <p className="text-gray-400 text-sm mb-3">
                   📅 Created:{" "}
-                  {new Date(campaign.createdAt).toLocaleDateString("en-IN", {
+                  {new Date(
+                    campaign.createdAt || campaign.updatedAt
+                  ).toLocaleDateString("en-IN", {
                     year: "numeric",
                     month: "short",
                     day: "numeric",
@@ -247,8 +256,8 @@ export default function AdminDashboard() {
                       user.role === "admin"
                         ? "bg-red-100 text-red-600"
                         : user.role === "campaignOwner"
-                        ? "bg-yellow-100 text-yellow-700"
-                        : "bg-blue-100 text-blue-600"
+                          ? "bg-yellow-100 text-yellow-700"
+                          : "bg-blue-100 text-blue-600"
                     }`}
                   >
                     {user.role}
@@ -256,7 +265,9 @@ export default function AdminDashboard() {
                 </p>
                 <p className="text-gray-400 text-sm mt-1">
                   📅 Joined:{" "}
-                  {new Date(user.createdAt).toLocaleDateString("en-IN", {
+                  {new Date(
+                    user.createdAt || user.updatedAt
+                  ).toLocaleDateString("en-IN", {
                     year: "numeric",
                     month: "short",
                     day: "numeric",
