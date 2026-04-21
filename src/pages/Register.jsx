@@ -88,7 +88,7 @@ export default function Register() {
 
       <div className="w-full max-w-md p-8 bg-white/70 backdrop-blur-xl border border-green-100 rounded-3xl shadow-xl">
         <h1 className="text-3xl font-extrabold text-center text-green-800 mb-8 drop-shadow">
-          📝 Register for CrowdSpark
+          📝 Register for Fundora
         </h1>
 
         <form className="space-y-6" onSubmit={handleSubmit}>

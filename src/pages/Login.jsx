@@ -65,7 +65,7 @@ export default function Login() {
 
       <div className="w-full max-w-md p-8 bg-white/70 backdrop-blur-xl border border-green-100 rounded-3xl shadow-xl">
         <h1 className="text-3xl font-extrabold text-center text-green-800 mb-8 drop-shadow">
-          🔐 Login to CrowdSpark
+          🔐 Login to Fundora
         </h1>
 
         <form className="space-y-6" onSubmit={handleSubmit}>
@@ -119,7 +119,7 @@ export default function Login() {
         </form>
 
         <p className="text-sm text-center text-gray-600 mt-6">
-          New to CrowdSpark?{" "}
+          New to Fundora?{" "}
           <a
             href="/register"
             className="text-green-600 font-semibold hover:underline"

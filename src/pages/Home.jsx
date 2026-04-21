@@ -45,7 +45,7 @@ export default function Home() {
             Fuel Ideas. Fund Dreams. Change Lives.
           </h1>
           <p className="text-lg md:text-xl mb-6 text-gray-700 animate-fade-in-up animation-delay-300">
-            CrowdSpark empowers dreamers to turn their ideas into reality. Back
+            Fundora empowers dreamers to turn their ideas into reality. Back
             a cause or start your own today.
           </p>
           <a
@@ -62,7 +62,7 @@ export default function Home() {
       {/* Features Section */}
       <section className="px-4 py-16 bg-white">
         <div className="max-w-6xl mx-auto text-center">
-          <h2 className="text-3xl font-bold mb-10">Why Choose CrowdSpark?</h2>
+          <h2 className="text-3xl font-bold mb-10">Why Choose Fundora?</h2>
           <div className="grid md:grid-cols-3 gap-8">
             <div className="p-6 rounded-lg shadow hover:shadow-xl transition duration-300">
               <div className="text-green-600 text-4xl mb-4 animate-bounce">
@@ -198,13 +198,13 @@ export default function Home() {
         <div className="max-w-4xl mx-auto text-center">
           <h2 className="text-2xl font-bold mb-4">What Our Backers Say</h2>
           <p className="text-gray-600 mb-10">
-            People around the world trust CrowdSpark to support change-making
+            People around the world trust Fundora to support change-making
             ideas.
           </p>
           <div className="grid md:grid-cols-3 gap-6">
             <div className="bg-white p-6 rounded-lg shadow text-left">
               <p className="mb-4">
-                "Backing a project on CrowdSpark feels like investing in a
+                "Backing a project on Fundora feels like investing in a
                 better world."
               </p>
               <span className="font-semibold">– Ananya S., Mumbai</span>
@@ -254,7 +254,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* CrowdSpark Galaxy Section */}
+      {/* Fundora Galaxy Section */}
       <section className="relative px-4 py-32 bg-black text-white overflow-hidden">
         <div className="absolute inset-0 z-0 overflow-hidden">
           {Array.from({ length: 50 }).map((_, i) => (
@@ -272,7 +272,7 @@ export default function Home() {
         </div>
         <div className="relative z-10 text-center max-w-2xl mx-auto">
           <h2 className="text-4xl font-extrabold mb-6 bg-clip-text text-transparent bg-gradient-to-r from-green-300 to-green-500">
-            Welcome to the CrowdSpark Galaxy
+            Welcome to the Fundora Galaxy
           </h2>
           <p className="text-lg mb-8 text-gray-200">
             Each star represents an idea, a dream, a movement — floating until

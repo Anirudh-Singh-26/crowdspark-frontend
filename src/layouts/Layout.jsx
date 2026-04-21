@@ -11,7 +11,7 @@ const Layout = () => {
       </main>
 
       <footer className="bg-white text-center text-sm text-gray-500 py-4 shadow-inner">
-        © {new Date().getFullYear()} CrowdSpark. All rights reserved.
+        © {new Date().getFullYear()} Fundora. All rights reserved.
       </footer>
     </div>
   );
