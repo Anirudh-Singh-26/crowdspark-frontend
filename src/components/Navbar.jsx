@@ -52,6 +52,9 @@ const Navbar = () => {
       );
       dispatch(clearUser());
       setNotifications([]);
+      if (socket.connected) {
+        socket.disconnect();
+      }
       navigate("/");
     } catch (err) {
       console.error("Logout failed", err);

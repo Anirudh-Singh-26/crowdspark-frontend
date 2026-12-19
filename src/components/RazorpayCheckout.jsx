@@ -28,10 +28,10 @@ const RazorpayCheckout = ({ amount, campaignId, message, onSuccess }) => {
         { withCredentials: true }
       );
 
-      const { orderId, currency } = orderRes.data;
+      const { orderId, currency, keyId } = orderRes.data;
 
       const options = {
-        key: "rzp_test_Iw2FOWsIxTLOU4",
+        key: import.meta.env.VITE_RAZORPAY_KEY_ID || keyId,
         amount: amount * 100,
         currency,
         name: "CrowdSpark",
