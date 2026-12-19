@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import axios from "axios";
+import axios from "../utils/axiosInstance";
 import { Link } from "react-router-dom";
 
 export default function Explore() {
@@ -21,9 +21,7 @@ export default function Explore() {
 
     const fetchCampaigns = async () => {
       try {
-        const res = await axios.get(
-          `${import.meta.env.VITE_BACKEND}/campaigns`
-        );
+        const res = await axios.get("/campaigns");
         if (!didCancel && Array.isArray(res.data)) {
           setCampaigns(res.data);
         }

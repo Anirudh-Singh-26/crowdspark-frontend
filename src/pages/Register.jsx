@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import axios from "axios";
+import React, { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import axios from "../utils/axiosInstance";
 import { useDispatch } from "react-redux";
 import { setUser } from "../redux/slices/authSlice";
 
@@ -40,20 +40,14 @@ export default function Register() {
     }
 
     try {
-      await axios.post(
-        `${import.meta.env.VITE_BACKEND}/register`,
-        {
-          username: form.username,
-          email: form.email,
-          password: form.password,
-          role: form.role,
-        },
-        { withCredentials: true }
-      );
-
-      const res = await axios.get(`${import.meta.env.VITE_BACKEND}/me`, {
-        withCredentials: true,
+      await axios.post("/register", {
+        username: form.username,
+        email: form.email,
+        password: form.password,
+        role: form.role,
       });
+
+      const res = await axios.get("/me");
 
       if (!didCancel) {
         dispatch(setUser(res.data));
@@ -191,12 +185,12 @@ export default function Register() {
 
         <p className="text-sm text-center text-gray-600 mt-6">
           Already have an account?{" "}
-          <a
-            href="/login"
+          <Link
+            to="/login"
             className="text-green-600 font-semibold hover:underline"
           >
             Login here
-          </a>
+          </Link>
         </p>
       </div>
     </div>

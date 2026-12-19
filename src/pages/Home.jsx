@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
-import CampaignCard from "../components/CampaignCard";
+import { Link } from "react-router-dom";
+import axios from "../utils/axiosInstance";
 
 export default function Home() {
   const [campaigns, setCampaigns] = useState([]);
@@ -10,9 +10,7 @@ export default function Home() {
 
     const fetchCampaigns = async () => {
       try {
-        const res = await axios.get(
-          `${import.meta.env.VITE_BACKEND}/campaigns`
-        );
+        const res = await axios.get("/campaigns");
         if (!didCancel && Array.isArray(res.data)) {
           setCampaigns(res.data);
         }
@@ -30,8 +28,6 @@ export default function Home() {
     };
   }, []);
 
-  console.log(campaigns)
-
   return (
     <div className="bg-white text-gray-800">
       {/* Hero Section */}
@@ -48,14 +44,14 @@ export default function Home() {
             Fundora empowers dreamers to turn their ideas into reality. Back
             a cause or start your own today.
           </p>
-          <a
-            href="/create"
+          <Link
+            to="/create"
             className="relative inline-block px-8 py-3 text-lg bg-gradient-to-r from-green-500 to-green-600 text-white font-semibold rounded-lg shadow-lg hover:from-green-600 hover:to-green-700 transition-all duration-300 overflow-hidden group"
           >
             <span className="relative z-10">Start a Campaign</span>
             <span className="absolute inset-0 w-full h-full bg-white opacity-10 group-hover:opacity-20 transition duration-700 blur-lg" />
             <span className="absolute left-0 top-0 w-full h-full transform -translate-x-full bg-white opacity-30 group-hover:translate-x-full transition-transform duration-1000 ease-in-out" />
-          </a>
+          </Link>
         </div>
       </section>
 
@@ -169,18 +165,18 @@ export default function Home() {
                       </span>
                     </p>
                     <div className="mt-4 flex gap-3">
-                      <a
-                        href={`/campaign/${campaign._id}`}
+                      <Link
+                        to={`/campaign/${campaign._id}`}
                         className="flex-1 text-center px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 transition"
                       >
                         View Details
-                      </a>
-                      <a
-                        href={`/support/${campaign._id}`}
+                      </Link>
+                      <Link
+                        to={`/support/${campaign._id}`}
                         className="flex-1 text-center px-4 py-2 bg-green-500 text-white rounded hover:bg-green-600 transition"
                       >
                         Support Now
-                      </a>
+                      </Link>
                     </div>
                   </div>
                 </div>
@@ -278,12 +274,12 @@ export default function Home() {
             Each star represents an idea, a dream, a movement — floating until
             it finds its spark.
           </p>
-          <a
-            href="/create"
+          <Link
+            to="/create"
             className="inline-block px-8 py-3 bg-gradient-to-r from-green-500 to-green-600 text-white font-semibold rounded-full shadow-lg hover:from-green-600 hover:to-green-700 transition duration-300"
           >
             Launch Your Spark 🚀
-          </a>
+          </Link>
         </div>
       </section>
     </div>

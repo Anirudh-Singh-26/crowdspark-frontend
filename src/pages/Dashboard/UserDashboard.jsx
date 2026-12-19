@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useSelector } from "react-redux";
-import axios from "axios";
+import { Link } from "react-router-dom";
+import axios from "../../utils/axiosInstance";
 import socket from "../../components/Socket";
 
 export default function UserDashboard() {
@@ -8,20 +9,17 @@ export default function UserDashboard() {
   const [campaigns, setCampaigns] = useState([]);
   const [contributions, setContributions] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [dashboardError, setDashboardError] = useState("");
   const [requestStatus, setRequestStatus] = useState(null);
   const [requestLoading, setRequestLoading] = useState(false);
-  const [hasRequestedUpgrade, setHasRequestedUpgrade] = useState(false); // NEW
+  const [hasRequestedUpgrade, setHasRequestedUpgrade] = useState(false);
 
   const sendUpgradeRequest = async () => {
     try {
       setRequestLoading(true);
-      const res = await axios.post(
-        `${import.meta.env.VITE_BACKEND}/request-campaign-owner`,
-        {},
-        { withCredentials: true }
-      );
+      await axios.post("/request-campaign-owner");
       setRequestStatus("Request sent successfully ✅");
-      setHasRequestedUpgrade(true); // NEW
+      setHasRequestedUpgrade(true);
     } catch (err) {
       setRequestStatus(
         err.response?.data?.message || "Failed to send request ❌"
@@ -31,76 +29,30 @@ export default function UserDashboard() {
     }
   };
 
-  const checkUpgradeRequestStatus = async () => {
+  const checkUpgradeRequestStatus = useCallback(async () => {
     try {
-      const res = await axios.get(
-        `${import.meta.env.VITE_BACKEND}/check-upgrade-request`,
-        { withCredentials: true }
-      );
+      const res = await axios.get("/check-upgrade-request");
       setHasRequestedUpgrade(res.data?.requested || false);
     } catch (err) {
       console.error("Failed to check upgrade request:", err);
     }
-  };
+  }, []);
 
-  const fallbackCampaigns = [
-    {
-      _id: "demo1",
-      title: "Plant Trees for the Planet 🌳",
-      image:
-        "https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?q=80&w=1313&auto=format&fit=crop",
-      raisedAmount: 4500,
-      goalAmount: 10000,
-      isDemo: true,
-    },
-    {
-      _id: "demo2",
-      title: "Clean Drinking Water Initiative 🚰",
-      image:
-        "https://images.unsplash.com/photo-1637905351378-67232a5f0c9b?q=80&w=1025&auto=format&fit=crop",
-      raisedAmount: 8200,
-      goalAmount: 15000,
-      isDemo: true,
-    },
-  ];
-
-  const fallbackContributions = [
-    {
-      id: "fake1",
-      title: "Support Rural Education 🎓",
-      amount: 1000,
-      date: "2025-06-01",
-      isDemo: true,
-    },
-    {
-      id: "fake2",
-      title: "Emergency Relief Fund 🆘",
-      amount: 500,
-      date: "2025-06-15",
-      isDemo: true,
-    },
-  ];
-
-  const fetchDashboardData = async () => {
+  const fetchDashboardData = useCallback(async () => {
     try {
+      setDashboardError("");
       const [campaignRes, contributionRes] = await Promise.all([
-        axios.get(`${import.meta.env.VITE_BACKEND}/my-campaigns`, {
-          withCredentials: true,
-        }),
-        axios.get(`${import.meta.env.VITE_BACKEND}/my-contributions`, {
-          withCredentials: true,
-        }),
+        axios.get("/my-campaigns"),
+        axios.get("/my-contributions"),
       ]);
 
-      const realCampaigns =
-        Array.isArray(campaignRes.data) && campaignRes.data.length > 0
-          ? campaignRes.data
-          : fallbackCampaigns;
+      const realCampaigns = Array.isArray(campaignRes.data)
+        ? campaignRes.data
+        : [];
 
-      let realContributions =
-        Array.isArray(contributionRes.data) && contributionRes.data.length > 0
-          ? contributionRes.data
-          : fallbackContributions;
+      const realContributions = Array.isArray(contributionRes.data)
+        ? [...contributionRes.data]
+        : [];
 
       realContributions.sort(
         (a, b) =>
@@ -111,34 +63,28 @@ export default function UserDashboard() {
       setContributions(realContributions);
     } catch (err) {
       console.error("❌ Failed to fetch dashboard data:", err);
-      setCampaigns(fallbackCampaigns);
-      setContributions(fallbackContributions);
+      setDashboardError("Failed to load your dashboard data. Please try again.");
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchDashboardData();
-    checkUpgradeRequestStatus(); // NEW
+    checkUpgradeRequestStatus();
+
+    const handleNewBacking = () => {
+      fetchDashboardData();
+    };
 
     if (user && user._id) {
-      // console.log("📡 Joining personal socket room:", user._id);
-      socket.emit("join", user._id);
-
-      socket.on("new_backing", (data) => {
-        // console.log("🔔 Real-time donation received via 'new_backing':", data);
-        fetchDashboardData();
-      });
+      socket.on("new_backing", handleNewBacking);
     }
 
     return () => {
-      if (user && user._id) {
-        socket.emit("leave", user._id);
-      }
-      socket.off("new_backing");
+      socket.off("new_backing", handleNewBacking);
     };
-  }, [user]);
+  }, [user, fetchDashboardData, checkUpgradeRequestStatus]);
 
   if (loading)
     return (
@@ -170,12 +116,12 @@ export default function UserDashboard() {
           >
             💸 My Contributions
           </a>
-          <a
-            href="/"
+          <Link
+            to="/"
             className="block text-gray-700 hover:text-green-600 font-medium transition"
           >
             🏠 Home
-          </a>
+          </Link>
         </nav>
       </aside>
 
@@ -184,6 +130,12 @@ export default function UserDashboard() {
         <h1 className="text-4xl font-extrabold text-green-800 mb-8">
           👋 Hello, {user?.username || "User"}!
         </h1>
+
+        {dashboardError && (
+          <div className="mb-6 rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-red-700 text-sm">
+            {dashboardError}
+          </div>
+        )}
 
         {/* Campaigns */}
         {isCampaignOwner && (

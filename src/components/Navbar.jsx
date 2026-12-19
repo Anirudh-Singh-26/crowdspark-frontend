@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
 import { clearUser } from "../redux/slices/authSlice";
-import axios from "axios";
+import axios from "../utils/axiosInstance";
 import socket from "./Socket";
 
 const Navbar = () => {
@@ -45,11 +45,7 @@ const Navbar = () => {
 
   const handleLogout = async () => {
     try {
-      await axios.post(
-        `${import.meta.env.VITE_BACKEND}/logout`,
-        {},
-        { withCredentials: true }
-      );
+      await axios.post("/logout");
       dispatch(clearUser());
       setNotifications([]);
       if (socket.connected) {

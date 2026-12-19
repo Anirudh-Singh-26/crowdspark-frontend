@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from "react";
-import axios from "axios";
-import { useNavigate } from "react-router-dom";
+import React, { useState } from "react";
+import axios from "../utils/axiosInstance";
+import { Link, useNavigate } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import { setUser } from "../redux/slices/authSlice";
 
@@ -23,15 +23,12 @@ export default function Login() {
     let didCancel = false;
 
     try {
-      await axios.post(
-        `${import.meta.env.VITE_BACKEND}/login`,
-        { email: form.email, password: form.password },
-        { withCredentials: true }
-      );
-
-      const res = await axios.get(`${import.meta.env.VITE_BACKEND}/me`, {
-        withCredentials: true,
+      await axios.post("/login", {
+        email: form.email,
+        password: form.password,
       });
+
+      const res = await axios.get("/me");
 
       if (!didCancel) {
         dispatch(setUser(res.data));
@@ -120,12 +117,12 @@ export default function Login() {
 
         <p className="text-sm text-center text-gray-600 mt-6">
           New to Fundora?{" "}
-          <a
-            href="/register"
+          <Link
+            to="/register"
             className="text-green-600 font-semibold hover:underline"
           >
             Create an account
-          </a>
+          </Link>
         </p>
       </div>
     </div>

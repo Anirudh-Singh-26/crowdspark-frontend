@@ -1,5 +1,5 @@
 import React from "react";
-import axios from "axios";
+import axios from "../utils/axiosInstance";
 
 const RazorpayCheckout = ({ amount, campaignId, message, onSuccess }) => {
   const loadRazorpay = (src) => {
@@ -22,11 +22,7 @@ const RazorpayCheckout = ({ amount, campaignId, message, onSuccess }) => {
     }
 
     try {
-      const orderRes = await axios.post(
-        `${import.meta.env.VITE_BACKEND}/create-order`,
-        { amount },
-        { withCredentials: true }
-      );
+      const orderRes = await axios.post("/create-order", { amount });
 
       const { orderId, currency, keyId } = orderRes.data;
 
@@ -39,18 +35,14 @@ const RazorpayCheckout = ({ amount, campaignId, message, onSuccess }) => {
         order_id: orderId,
         handler: async function (response) {
           // 3. After payment, send to /transactions
-          const result = await axios.post(
-            `${import.meta.env.VITE_BACKEND}/transactions`,
-            {
-              campaignId,
-              amount,
-              message,
-              paymentId: response.razorpay_payment_id,
-              orderId: response.razorpay_order_id,
-              signature: response.razorpay_signature,
-            },
-            { withCredentials: true }
-          );
+          const result = await axios.post("/transactions", {
+            campaignId,
+            amount,
+            message,
+            paymentId: response.razorpay_payment_id,
+            orderId: response.razorpay_order_id,
+            signature: response.razorpay_signature,
+          });
 
           alert("Payment successful!");
           onSuccess?.(result.data); // call parent function

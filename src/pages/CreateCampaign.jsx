@@ -1,5 +1,5 @@
 import { useState } from "react";
-import axios from "axios";
+import axios from "../utils/axiosInstance";
 import { useNavigate } from "react-router-dom";
 
 export default function CreateCampaign() {
@@ -45,14 +45,9 @@ export default function CreateCampaign() {
         const imageData = new FormData();
         imageData.append("image", form.imageFile);
 
-        const uploadRes = await axios.post(
-          `${import.meta.env.VITE_BACKEND}/upload`,
-          imageData,
-          {
-            headers: { "Content-Type": "multipart/form-data" },
-            withCredentials: true,
-          }
-        );
+        const uploadRes = await axios.post("/upload", imageData, {
+          headers: { "Content-Type": "multipart/form-data" },
+        });
 
         imageUrl = uploadRes.data.imageUrl;
         // console.log("✅ Image uploaded to Cloudinary:", imageUrl);
@@ -67,9 +62,7 @@ export default function CreateCampaign() {
         image: imageUrl,
       };
 
-      await axios.post(`${import.meta.env.VITE_BACKEND}/campaigns`, payload, {
-        withCredentials: true,
-      });
+      await axios.post("/campaigns", payload);
 
       setSuccess("🎉 Campaign launched successfully!");
       setTimeout(() => navigate("/dashboard"), 1500);

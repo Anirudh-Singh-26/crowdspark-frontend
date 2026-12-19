@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
+import axios from "../../utils/axiosInstance";
 
 export default function AdminDashboard() {
   const [campaigns, setCampaigns] = useState([]);
@@ -12,12 +12,8 @@ export default function AdminDashboard() {
   const fetchAdminData = async () => {
     try {
       const [campaignRes, userRes] = await Promise.all([
-        axios.get(`${import.meta.env.VITE_BACKEND}/admin/campaigns`, {
-          withCredentials: true,
-        }),
-        axios.get(`${import.meta.env.VITE_BACKEND}/admin/users`, {
-          withCredentials: true,
-        }),
+        axios.get("/admin/campaigns"),
+        axios.get("/admin/users"),
       ]);
 
       const sortedCampaigns = Array.isArray(campaignRes.data)
@@ -48,10 +44,7 @@ export default function AdminDashboard() {
   // Fetch upgrade requests only
   const fetchUpgradeRequests = async () => {
     try {
-      const res = await axios.get(
-        `${import.meta.env.VITE_BACKEND}/admin/upgrade-requests`,
-        { withCredentials: true }
-      );
+      const res = await axios.get("/admin/upgrade-requests");
       setRequests(res.data || []);
     } catch (err) {
       console.error("Upgrade request fetch failed:", err);
@@ -69,12 +62,7 @@ export default function AdminDashboard() {
     if (!window.confirm("Are you sure you want to delete this user?")) return;
 
     try {
-      await axios.delete(
-        `${import.meta.env.VITE_BACKEND}/admin/users/${userId}`,
-        {
-          withCredentials: true,
-        }
-      );
+      await axios.delete(`/admin/users/${userId}`);
       setUsers((prev) => prev.filter((u) => u._id !== userId));
     } catch (err) {
       console.error("User delete failed:", err);
@@ -86,12 +74,7 @@ export default function AdminDashboard() {
       return;
 
     try {
-      await axios.delete(
-        `${import.meta.env.VITE_BACKEND}/admin/campaigns/${campaignId}`,
-        {
-          withCredentials: true,
-        }
-      );
+      await axios.delete(`/admin/campaigns/${campaignId}`);
       setCampaigns((prev) => prev.filter((c) => c._id !== campaignId));
     } catch (err) {
       console.error("Campaign delete failed:", err);
@@ -100,13 +83,7 @@ export default function AdminDashboard() {
 
   const handleApproveRequest = async (requestId) => {
     try {
-      await axios.post(
-        `${
-          import.meta.env.VITE_BACKEND
-        }/admin/upgrade-requests/${requestId}/approve`,
-        {},
-        { withCredentials: true }
-      );
+      await axios.post(`/admin/upgrade-requests/${requestId}/approve`);
       setRequests((prev) => prev.filter((r) => r._id !== requestId));
     } catch (err) {
       console.error("Approval failed:", err);
@@ -115,10 +92,7 @@ export default function AdminDashboard() {
 
   const handleRejectRequest = async (requestId) => {
     try {
-      await axios.delete(
-        `${import.meta.env.VITE_BACKEND}/admin/upgrade-requests/${requestId}`,
-        { withCredentials: true }
-      );
+      await axios.delete(`/admin/upgrade-requests/${requestId}`);
       setRequests((prev) => prev.filter((r) => r._id !== requestId));
     } catch (err) {
       console.error("Rejection failed:", err);

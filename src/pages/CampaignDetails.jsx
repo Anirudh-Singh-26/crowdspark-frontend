@@ -1,6 +1,6 @@
 import { useParams, Link } from "react-router-dom";
 import { useEffect, useState } from "react";
-import axios from "axios";
+import axios from "../utils/axiosInstance";
 
 export default function CampaignDetails() {
   const { id } = useParams();
@@ -12,16 +12,15 @@ export default function CampaignDetails() {
 
     const fetchCampaign = async () => {
       try {
-        const res = await axios.get(
-          `${import.meta.env.VITE_BACKEND}/campaigns/${id}`,
-          { signal: controller.signal } // ✅ Use signal for cancellation
-        );
+        const res = await axios.get(`/campaigns/${id}`, {
+          signal: controller.signal,
+        });
         if (res.data && res.data._id) {
           setCampaign(res.data);
         }
       } catch (err) {
-        if (axios.isCancel(err)) {
-          // console.log("❌ Request cancelled:", err.message);
+        if (err?.name === "CanceledError" || err?.code === "ERR_CANCELED") {
+          // Request cancelled on unmount
         } else {
           console.error("Failed to fetch campaign:", err.message);
         }
