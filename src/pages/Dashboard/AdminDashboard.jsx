@@ -5,12 +5,22 @@ import axios from "../../utils/axiosInstance";
 import PageHeader from "../../components/PageHeader";
 import PageSkeleton from "../../components/PageSkeleton";
 import { useToast } from "../../context/ToastContext";
+import { downloadAuthenticatedFile } from "../../utils/downloadFile";
+import { normalizeCategory } from "../../utils/categories";
 
 const ROLE_LABELS = {
   backer: "Backer",
   campaignOwner: "Campaign Owner",
   admin: "Admin",
 };
+
+function formatCompactINR(amount) {
+  const n = Number(amount) || 0;
+  if (n >= 10000000) return `₹${(n / 10000000).toFixed(1).replace(/\.0$/, "")}Cr`;
+  if (n >= 100000) return `₹${(n / 100000).toFixed(1).replace(/\.0$/, "")}L`;
+  if (n >= 1000) return `₹${(n / 1000).toFixed(1).replace(/\.0$/, "")}K`;
+  return `₹${n}`;
+}
 
 const STATUS_BADGE = {
   active: "bg-green-50 text-green-700 border-green-200",
@@ -150,6 +160,8 @@ export default function AdminDashboard() {
   const [userSearch, setUserSearch] = useState("");
   const [userRoleFilter, setUserRoleFilter] = useState("all");
   const [txSearch, setTxSearch] = useState("");
+  const [downloadingTxId, setDownloadingTxId] = useState("");
+  const [exportingPdfReport, setExportingPdfReport] = useState(false);
 
   const fetchAllAdminData = useCallback(async () => {
     setLoading(true);
@@ -484,20 +496,45 @@ export default function AdminDashboard() {
       confirmLabel: "Download CSV",
       tone: "primary",
       onConfirm: async () => {
-        const res = await axios.get("/analytics/export", {
-          responseType: "blob",
-        });
-        const url = URL.createObjectURL(res.data);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = "fundora-contributions.csv";
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        URL.revokeObjectURL(url);
+        await downloadAuthenticatedFile(
+          "/analytics/export",
+          "fundora-platform-contributions.csv"
+        );
         toast.success("Platform contributions CSV downloaded.");
       },
     });
+  };
+
+  const handleExportPdfReport = async () => {
+    if (exportingPdfReport) return;
+    setExportingPdfReport(true);
+    try {
+      await downloadAuthenticatedFile(
+        "/analytics/report-pdf",
+        "fundora-platform-report.pdf"
+      );
+      toast.success("Platform PDF report downloaded.");
+    } catch (err) {
+      toast.error(err.message || "Failed to generate PDF report.");
+    } finally {
+      setExportingPdfReport(false);
+    }
+  };
+
+  const handleDownloadTxReceipt = async (txId) => {
+    if (!txId || downloadingTxId) return;
+    setDownloadingTxId(txId);
+    try {
+      await downloadAuthenticatedFile(
+        `/invoice/${txId}`,
+        `fundora-receipt-${txId}.pdf`
+      );
+      toast.success("Official PDF receipt downloaded.");
+    } catch (err) {
+      toast.error(err.message || "Failed to download receipt.");
+    } finally {
+      setDownloadingTxId("");
+    }
   };
 
   // --- Computed Metrics & Charts ---
@@ -535,12 +572,16 @@ export default function AdminDashboard() {
     }
     const map = {};
     campaigns.forEach((c) => {
-      const cat = (c.category || "Other").trim();
+      const cat = normalizeCategory(c.category);
       if (!map[cat]) map[cat] = { category: cat, raised: 0, count: 0 };
       map[cat].raised += Number(c.raisedAmount) || 0;
       map[cat].count += 1;
     });
-    return Object.values(map).sort((a, b) => b.raised - a.raised);
+    return Object.values(map).sort((a, b) => {
+      if (a.category === "Other" && b.category !== "Other") return 1;
+      if (b.category === "Other" && a.category !== "Other") return -1;
+      return b.raised - a.raised;
+    });
   }, [analytics, campaigns]);
 
   const monthlySeries = useMemo(
@@ -729,13 +770,13 @@ export default function AdminDashboard() {
         )}
 
         {/* Section Tabs */}
-        <div className="flex flex-wrap gap-2 border-b border-gray-200 pb-3">
+        <div className="flex flex-nowrap sm:flex-wrap overflow-x-auto no-scrollbar gap-2 border-b border-gray-200 pb-3 -mx-1 px-1 sm:mx-0 sm:px-0">
           {tabs.map((tab) => (
             <button
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`px-3.5 py-1.5 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
+              className={`shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
                 activeTab === tab.id
                   ? "bg-green-600 text-white"
                   : "bg-white text-gray-700 border border-gray-200 hover:bg-gray-50"
@@ -770,35 +811,35 @@ export default function AdminDashboard() {
               </div>
               {monthlySeries.length > 0 ? (
                 <>
-                  <div className="grid grid-cols-6 gap-3 items-end h-44 pt-4">
-                    {monthlySeries.map((m) => {
-                      const heightPct =
-                        m.amount > 0
-                          ? Math.max((m.amount / maxMonthAmount) * 100, 6)
-                          : 0;
-                      return (
-                        <div
-                          key={m.month}
-                          className="flex flex-col items-center h-full justify-end"
-                        >
-                          <span className="text-[10px] font-semibold text-gray-600 tabular-nums mb-1 truncate max-w-full">
-                            {m.amount > 0
-                              ? `₹${m.amount.toLocaleString("en-IN")}`
-                              : "₹0"}
-                          </span>
-                          <div className="w-full max-w-[44px] flex-1 flex items-end bg-gray-100 rounded-t-lg overflow-hidden">
-                            <div
-                              title={`${m.month}: ₹${m.amount.toLocaleString("en-IN")} (${m.count} tx)`}
-                              className="w-full bg-green-600 rounded-t-lg transition-all duration-500"
-                              style={{ height: `${heightPct}%` }}
-                            />
+                  <div className="overflow-x-auto -mx-2 px-2 pb-1">
+                    <div className="grid grid-cols-6 gap-3 items-end h-44 pt-4 min-w-[420px]">
+                      {monthlySeries.map((m) => {
+                        const heightPct =
+                          m.amount > 0
+                            ? Math.max((m.amount / maxMonthAmount) * 100, 6)
+                            : 0;
+                        return (
+                          <div
+                            key={m.month}
+                            className="flex flex-col items-center h-full justify-end"
+                          >
+                            <span className="text-[10px] font-semibold text-gray-600 tabular-nums mb-1 whitespace-nowrap">
+                              {formatCompactINR(m.amount)}
+                            </span>
+                            <div className="w-full max-w-[44px] flex-1 flex items-end bg-gray-100 rounded-t-lg overflow-hidden">
+                              <div
+                                title={`${m.month}: ₹${m.amount.toLocaleString("en-IN")} (${m.count} tx)`}
+                                className="w-full bg-green-600 rounded-t-lg transition-all duration-500"
+                                style={{ height: `${heightPct}%` }}
+                              />
+                            </div>
+                            <span className="text-[11px] font-medium text-gray-500 mt-2 whitespace-nowrap">
+                              {m.month}
+                            </span>
                           </div>
-                          <span className="text-[11px] font-medium text-gray-500 mt-2 whitespace-nowrap">
-                            {m.month}
-                          </span>
-                        </div>
-                      );
-                    })}
+                        );
+                      })}
+                    </div>
                   </div>
                   {!hasRecentMonthlyFunds && (
                     <p className="text-xs text-gray-500 mt-3 text-center">
@@ -1269,19 +1310,29 @@ export default function AdminDashboard() {
                 placeholder="Search by campaign, backer, or Razorpay payment ID..."
                 className="flex-1 px-3.5 py-2 rounded-xl border border-gray-300 bg-white text-sm text-gray-900 focus:border-green-600 focus:ring-1 focus:ring-green-600"
               />
-              <button
-                type="button"
-                onClick={promptExportTransactions}
-                className="px-4 py-2 rounded-xl bg-green-600 hover:bg-green-700 text-white text-sm font-semibold transition-colors shrink-0 cursor-pointer"
-              >
-                Export CSV
-              </button>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  disabled={exportingPdfReport}
+                  onClick={handleExportPdfReport}
+                  className="px-4 py-2 rounded-xl border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-50 text-gray-800 text-sm font-semibold transition-colors cursor-pointer"
+                >
+                  {exportingPdfReport ? "Generating PDF..." : "PDF Report"}
+                </button>
+                <button
+                  type="button"
+                  onClick={promptExportTransactions}
+                  className="px-4 py-2 rounded-xl bg-green-600 hover:bg-green-700 text-white text-sm font-semibold transition-colors cursor-pointer"
+                >
+                  Export CSV
+                </button>
+              </div>
             </div>
 
             {filteredTransactions.length > 0 ? (
               <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden">
                 <div className="overflow-x-auto">
-                  <table className="w-full text-sm text-left">
+                  <table className="w-full min-w-[760px] text-sm text-left">
                     <thead className="bg-gray-50 border-b border-gray-200 text-xs font-semibold uppercase tracking-wider text-gray-500">
                       <tr>
                         <th className="px-5 py-3">Date</th>
@@ -1291,6 +1342,7 @@ export default function AdminDashboard() {
                         <th className="px-5 py-3">Amount</th>
                         <th className="px-5 py-3">Status</th>
                         <th className="px-5 py-3">Payment ID</th>
+                        <th className="px-5 py-3 text-right">Receipt</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100">
@@ -1345,6 +1397,16 @@ export default function AdminDashboard() {
                           <td className="px-5 py-3.5 font-mono text-xs text-gray-500 whitespace-nowrap">
                             {tx.paymentId || "—"}
                           </td>
+                          <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                            <button
+                              type="button"
+                              disabled={downloadingTxId === tx._id}
+                              onClick={() => handleDownloadTxReceipt(tx._id)}
+                              className="px-2.5 py-1 rounded-lg border border-green-200 bg-green-50/80 hover:bg-green-100 disabled:opacity-50 text-[11px] font-semibold text-green-800 transition-colors cursor-pointer"
+                            >
+                              {downloadingTxId === tx._id ? "..." : "PDF"}
+                            </button>
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -1381,7 +1443,7 @@ export default function AdminDashboard() {
               e.preventDefault();
               runConfirmedAction();
             }}
-            className="animate-fade-in bg-white border border-gray-200 rounded-2xl max-w-md w-full p-6 shadow-xl space-y-5"
+            className="animate-fade-in bg-white border border-gray-200 rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-xl space-y-5"
           >
             <div>
               <h3

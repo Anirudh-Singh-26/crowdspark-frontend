@@ -359,7 +359,7 @@ export default function CampaignDetails() {
                 {/* Tabs */}
                 <div
                   role="tablist"
-                  className="flex items-center gap-6 border-t border-gray-100 pt-2 overflow-x-auto"
+                  className="flex items-center gap-4 sm:gap-6 border-t border-gray-100 pt-2 overflow-x-auto no-scrollbar"
                 >
                   {[
                     { id: "about", label: "About" },
@@ -385,7 +385,7 @@ export default function CampaignDetails() {
               </div>
 
               {/* Tab Content */}
-              <div className="p-6 sm:p-8 border-t border-gray-100">
+              <div className="p-4 sm:p-8 border-t border-gray-100">
                 {activeTab === "about" && (
                   <div className="space-y-8">
                     <div>

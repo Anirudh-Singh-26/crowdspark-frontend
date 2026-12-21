@@ -151,6 +151,11 @@ export default function Explore() {
     });
 
     return [...matching].sort((a, b) => {
+      // Always list ongoing (active) campaigns before ended ones
+      const aEnded = isCampaignEnded(a);
+      const bEnded = isCampaignEnded(b);
+      if (aEnded !== bEnded) return aEnded ? 1 : -1;
+
       if (sortBy === "mostFunded") {
         const ratioA = a.goalAmount > 0 ? a.raisedAmount / a.goalAmount : 0;
         const ratioB = b.goalAmount > 0 ? b.raisedAmount / b.goalAmount : 0;
@@ -225,10 +230,10 @@ export default function Explore() {
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto shrink-0">
               {!loading && !error && (
-                <div className="inline-flex items-stretch divide-x divide-gray-200 bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm">
-                  <div className="px-5 py-2.5 min-w-[78px] text-center flex flex-col justify-center">
+                <div className="inline-flex items-stretch divide-x divide-gray-200 bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm flex-1 sm:flex-none">
+                  <div className="flex-1 sm:flex-none px-4 sm:px-5 py-2.5 min-w-[74px] text-center flex flex-col justify-center">
                     <p className="text-lg font-extrabold text-gray-950 leading-none tabular-nums">
                       {campaigns.length}
                     </p>
@@ -236,7 +241,7 @@ export default function Explore() {
                       Total
                     </p>
                   </div>
-                  <div className="px-5 py-2.5 min-w-[78px] text-center flex flex-col justify-center">
+                  <div className="flex-1 sm:flex-none px-4 sm:px-5 py-2.5 min-w-[74px] text-center flex flex-col justify-center">
                     <p className="text-lg font-extrabold text-green-700 leading-none tabular-nums">
                       {activeCount}
                     </p>
@@ -249,7 +254,7 @@ export default function Explore() {
 
               <Link
                 to={startCampaignPath}
-                className="px-5 py-3 rounded-xl bg-green-600 hover:bg-green-700 text-white text-sm font-semibold active:scale-[0.98] transition-all duration-200 shadow-sm"
+                className="flex-1 sm:flex-none text-center px-5 py-3 rounded-xl bg-green-600 hover:bg-green-700 text-white text-sm font-semibold active:scale-[0.98] transition-all duration-200 shadow-sm whitespace-nowrap"
               >
                 Start a Campaign
               </Link>
@@ -348,14 +353,14 @@ export default function Explore() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <div className="flex flex-wrap gap-2">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 pt-1">
+              <div className="flex flex-nowrap sm:flex-wrap gap-2 overflow-x-auto no-scrollbar pb-1 sm:pb-0 -mx-1 px-1 sm:mx-0 sm:px-0">
                 {FILTER_CATEGORIES.map((cat) => (
                   <button
                     key={cat}
                     type="button"
                     onClick={() => handleCategoryChange(cat)}
-                    className={`px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all duration-200 border active:scale-[0.98] ${
+                    className={`shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all duration-200 border active:scale-[0.98] ${
                       activeCategory === cat
                         ? "bg-green-600 text-white border-green-600 shadow-sm"
                         : "bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100 hover:border-gray-300"
@@ -394,9 +399,9 @@ export default function Explore() {
             </button>
           </div>
         ) : filtered.length > 0 ? (
-          <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3 animate-fade-in-up">
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 animate-fade-in-up">
             {filtered.map((camp) => (
-              <CampaignCard key={camp._id} campaign={camp} />
+              <CampaignCard key={camp._id} campaign={camp} compact />
             ))}
           </div>
         ) : (

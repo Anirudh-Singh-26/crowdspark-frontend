@@ -102,7 +102,7 @@ export default function Register() {
   return (
     <div className="min-h-[calc(100vh-4rem)] w-full grid grid-cols-1 lg:grid-cols-12 bg-white">
       {/* Left Brand Panel */}
-      <div className="lg:col-span-5 relative overflow-hidden bg-[#0d1f16] text-white px-6 sm:px-10 lg:px-14 xl:px-16 py-10 lg:py-16 flex flex-col justify-between">
+      <div className="order-2 lg:order-1 lg:col-span-5 relative overflow-hidden bg-[#0d1f16] text-white px-5 sm:px-10 lg:px-14 xl:px-16 py-8 lg:py-16 flex flex-col justify-between">
         <div
           aria-hidden="true"
           className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,_rgba(34,197,94,0.22),_transparent_60%)] pointer-events-none"
@@ -161,7 +161,7 @@ export default function Register() {
       </div>
 
       {/* Right Form Panel */}
-      <div className="lg:col-span-7 bg-white px-6 sm:px-10 lg:px-16 py-10 lg:py-14 flex items-center justify-center">
+      <div className="order-1 lg:order-2 lg:col-span-7 bg-white px-5 sm:px-10 lg:px-16 py-8 lg:py-14 flex items-center justify-center">
         <div className="w-full max-w-xl animate-fade-in-up anim-delay-100">
           {/* Switcher Tabs */}
           <div className="inline-flex self-start p-1 rounded-xl bg-gray-100 mb-6">

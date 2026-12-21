@@ -657,7 +657,7 @@ export default function EditCampaign() {
           role="dialog"
           aria-modal="true"
         >
-          <div className="animate-fade-in bg-white border border-gray-200 rounded-2xl max-w-md w-full p-6 shadow-xl">
+          <div className="animate-fade-in bg-white border border-gray-200 rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-xl">
             <h3 className="text-lg font-bold text-gray-950 mb-2">
               Delete this campaign?
             </h3>

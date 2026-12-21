@@ -133,33 +133,33 @@ export default function CreatorProfile() {
             </div>
 
             {/* Stats Strip */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-gray-200 bg-gray-50 border border-gray-200 rounded-2xl overflow-hidden shrink-0">
-              <div className="px-5 py-3.5 text-center">
-                <p className="text-xl font-extrabold text-gray-950 tabular-nums">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-gray-200 border border-gray-200 rounded-2xl overflow-hidden w-full lg:w-auto shrink-0">
+              <div className="bg-white/95 px-4 sm:px-5 py-3.5 text-center">
+                <p className="text-lg sm:text-xl font-extrabold text-gray-950 tabular-nums">
                   ₹{Number(stats.totalRaised || 0).toLocaleString("en-IN")}
                 </p>
                 <p className="text-[11px] font-medium text-gray-500 mt-0.5">
                   Raised
                 </p>
               </div>
-              <div className="px-5 py-3.5 text-center">
-                <p className="text-xl font-extrabold text-gray-950 tabular-nums">
+              <div className="bg-white/95 px-4 sm:px-5 py-3.5 text-center">
+                <p className="text-lg sm:text-xl font-extrabold text-gray-950 tabular-nums">
                   {stats.totalCampaigns}
                 </p>
                 <p className="text-[11px] font-medium text-gray-500 mt-0.5">
                   Campaigns
                 </p>
               </div>
-              <div className="px-5 py-3.5 text-center">
-                <p className="text-xl font-extrabold text-green-700 tabular-nums">
+              <div className="bg-white/95 px-4 sm:px-5 py-3.5 text-center">
+                <p className="text-lg sm:text-xl font-extrabold text-green-700 tabular-nums">
                   {stats.activeCampaigns}
                 </p>
                 <p className="text-[11px] font-medium text-gray-500 mt-0.5">
                   Active
                 </p>
               </div>
-              <div className="px-5 py-3.5 text-center">
-                <p className="text-xl font-extrabold text-gray-950 tabular-nums">
+              <div className="bg-white/95 px-4 sm:px-5 py-3.5 text-center">
+                <p className="text-lg sm:text-xl font-extrabold text-gray-950 tabular-nums">
                   {stats.uniqueSupporters}
                 </p>
                 <p className="text-[11px] font-medium text-gray-500 mt-0.5">
@@ -171,8 +171,8 @@ export default function CreatorProfile() {
         </div>
       </section>
 
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-10 py-10">
-        <div className="flex items-center justify-between mb-6">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-10 py-8 sm:py-10">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
           <h2 className="text-xl font-bold text-gray-950">
             Campaigns by {creator.username} ({campaigns.length})
           </h2>

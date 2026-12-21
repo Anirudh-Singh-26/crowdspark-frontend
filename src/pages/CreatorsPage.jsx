@@ -214,8 +214,8 @@ export default function CreatorsPage() {
 
                 <div>
                   <div className="grid grid-cols-3 gap-2 py-3.5 border-y border-gray-100 text-center">
-                    <div>
-                      <p className="text-sm font-extrabold text-gray-950 tabular-nums">
+                    <div className="min-w-0">
+                      <p className="text-xs sm:text-sm font-extrabold text-gray-950 tabular-nums truncate">
                         ₹
                         {Number(
                           creator.stats?.totalRaised || 0

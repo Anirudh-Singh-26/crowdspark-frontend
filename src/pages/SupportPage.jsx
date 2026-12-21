@@ -5,6 +5,7 @@ import axios from "../utils/axiosInstance";
 import RazorpayCheckout from "../components/RazorpayCheckout";
 import PageNav from "../components/PageNav";
 import { useToast } from "../context/ToastContext";
+import { downloadAuthenticatedFile } from "../utils/downloadFile";
 
 const PRESET_AMOUNTS = [100, 500, 1000, 2500];
 const MAX_MESSAGE_LENGTH = 240;
@@ -34,6 +35,24 @@ export default function SupportPage() {
   const [imgFailed, setImgFailed] = useState(false);
   const [feedback, setFeedback] = useState({ type: "", text: "" });
   const [hasAttempted, setHasAttempted] = useState(false);
+  const [lastTxId, setLastTxId] = useState("");
+  const [downloadingReceipt, setDownloadingReceipt] = useState(false);
+
+  const handleDownloadLastReceipt = async () => {
+    if (!lastTxId || downloadingReceipt) return;
+    setDownloadingReceipt(true);
+    try {
+      await downloadAuthenticatedFile(
+        `/invoice/${lastTxId}`,
+        `fundora-receipt-${lastTxId}.pdf`
+      );
+      toast.success("Official PDF receipt downloaded.");
+    } catch (err) {
+      toast.error(err.message || "Unable to download PDF receipt.");
+    } finally {
+      setDownloadingReceipt(false);
+    }
+  };
 
   const fetchCampaign = useCallback(async () => {
     setLoadingCampaign(true);
@@ -69,7 +88,7 @@ export default function SupportPage() {
         </div>
         <div className="lg:col-span-6 bg-white p-8 sm:p-12 lg:p-16 space-y-6">
           <div className="h-8 w-1/2 bg-gray-200 rounded" />
-          <div className="grid grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="h-12 bg-gray-100 rounded-xl" />
             <div className="h-12 bg-gray-100 rounded-xl" />
             <div className="h-12 bg-gray-100 rounded-xl" />
@@ -156,7 +175,7 @@ export default function SupportPage() {
   return (
     <div className="min-h-[calc(100vh-4rem)] w-full grid grid-cols-1 lg:grid-cols-12 bg-white">
       {/* Left Column: Campaign Showcase & Live Funding Impact */}
-      <section className="lg:col-span-6 bg-gray-50 lg:border-r border-b lg:border-b-0 border-gray-200 px-6 sm:px-10 lg:px-12 xl:px-16 pt-4 sm:pt-5 pb-8 lg:pb-12 flex flex-col justify-between">
+      <section className="lg:col-span-6 bg-gray-50 lg:border-r border-b lg:border-b-0 border-gray-200 px-4 sm:px-10 lg:px-12 xl:px-16 pt-4 sm:pt-5 pb-8 lg:pb-12 flex flex-col justify-between">
         <div className="max-w-2xl w-full mx-auto lg:ml-auto lg:mr-0 animate-fade-in-up">
           <PageNav
             backTo={`/campaign/${campaign._id}`}
@@ -279,7 +298,7 @@ export default function SupportPage() {
       </section>
 
       {/* Right Column: Clean Interactive Checkout Form */}
-      <section className="lg:col-span-6 bg-white px-6 sm:px-10 lg:px-12 xl:px-16 py-8 lg:py-12 flex items-center">
+      <section className="lg:col-span-6 bg-white px-4 sm:px-10 lg:px-12 xl:px-16 py-8 lg:py-12 flex items-center">
         <div className="max-w-xl w-full mx-auto lg:mx-0 animate-fade-in-up anim-delay-100">
           <div className="mb-7">
             <div className="flex items-center gap-2.5 mb-2">
@@ -515,9 +534,21 @@ export default function SupportPage() {
               >
                 <p className="font-medium">{feedback.text}</p>
                 {feedback.type === "success" && (
-                  <div className="mt-2 flex flex-wrap gap-4 text-xs font-semibold">
+                  <div className="mt-3 flex flex-wrap items-center gap-3 text-xs font-semibold">
+                    {lastTxId && (
+                      <button
+                        type="button"
+                        disabled={downloadingReceipt}
+                        onClick={handleDownloadLastReceipt}
+                        className="px-3.5 py-1.5 rounded-lg bg-green-600 hover:bg-green-700 disabled:bg-green-400 text-white transition-colors"
+                      >
+                        {downloadingReceipt
+                          ? "Preparing PDF..."
+                          : "Download PDF Receipt"}
+                      </button>
+                    )}
                     <Link to="/dashboard" className="text-green-700 underline">
-                      Download Invoice in Dashboard
+                      View in Dashboard
                     </Link>
                     <Link
                       to={`/campaign/${campaign._id}`}
@@ -546,7 +577,9 @@ export default function SupportPage() {
                     );
                     if (errMsg) toast.error(errMsg);
                   }}
-                  onSuccess={() => {
+                  onSuccess={(result) => {
+                    const txId = result?.transaction?._id || "";
+                    setLastTxId(txId);
                     setAmount("");
                     setMessage("");
                     setSelectedTierId("");
@@ -574,7 +607,7 @@ export default function SupportPage() {
               )}
 
               <p className="text-xs text-center text-gray-400 mt-3">
-                Secured by Razorpay · Verified server-side before recording
+                Secured by Razorpay · Verified automatically before recording
               </p>
             </div>
           </div>

@@ -8,10 +8,34 @@
     scroll-behavior: smooth;
     color: #111827;
     background-color: #ffffff;
+    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     scrollbar-width: thin;
     scrollbar-color: #b7c4be #f3f6f4;
+  }
+
+  body {
+    margin: 0;
+    min-width: 320px;
+    min-height: 100vh;
+    overflow-x: clip;
+    background-color: #ffffff;
+    color: #111827;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  a,
+  button {
+    touch-action: manipulation;
+  }
+
+  @media (max-width: 639px) {
+    input,
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
   }
 
   * {
@@ -41,14 +65,6 @@
 
   *::-webkit-scrollbar-corner {
     background: transparent;
-  }
-
-  body {
-    margin: 0;
-    min-width: 320px;
-    min-height: 100vh;
-    background-color: #ffffff;
-    color: #111827;
   }
 
   h1,
@@ -114,9 +130,106 @@
   }
 }
 
+@keyframes marquee-left {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes marquee-right {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes ripple-burst {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(3.2);
+    opacity: 0;
+  }
+}
+
+@keyframes progress-fill-x {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes stage-swap {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes slide-in-feed {
+  0% {
+    opacity: 0;
+    transform: translate3d(-10px, 8px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes shimmer-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
 @layer utilities {
   .animate-ripple {
     animation: ripple 3.6s ease-out infinite;
+  }
+  .animate-ripple-burst {
+    animation: ripple-burst 1.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  .animate-marquee-left {
+    animation: marquee-left 38s linear infinite;
+  }
+  .animate-marquee-right {
+    animation: marquee-right 44s linear infinite;
+  }
+  .marquee-track:hover .animate-marquee-left,
+  .marquee-track:hover .animate-marquee-right,
+  .marquee-track:focus-within .animate-marquee-left,
+  .marquee-track:focus-within .animate-marquee-right {
+    animation-play-state: paused;
+  }
+  .animate-stage-swap {
+    animation: stage-swap 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .animate-slide-in-feed {
+    animation: slide-in-feed 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .animate-progress-fill-x {
+    transform-origin: left center;
+    animation: progress-fill-x linear forwards;
+  }
+  .animate-shimmer-sweep {
+    animation: shimmer-sweep 2.2s ease-in-out infinite;
   }
   .delay-300 {
     animation-delay: 0.9s;
@@ -142,13 +255,27 @@
   .anim-delay-300 {
     animation-delay: 300ms;
   }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .animate-ripple,
+  .animate-ripple-burst,
+  .animate-marquee-left,
+  .animate-marquee-right,
+  .animate-stage-swap,
+  .animate-slide-in-feed,
+  .animate-progress-fill-x,
+  .animate-shimmer-sweep,
   .animate-float-star,
   .animate-fade-in-up,
   .animate-fade-in {
-    animation: none;
+    animation: none !important;
   }
 }

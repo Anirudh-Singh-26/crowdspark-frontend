@@ -350,7 +350,7 @@ const Navbar = () => {
             Fund<span className="text-green-600">ora</span>
           </Link>
 
-          <div className="hidden md:flex items-center gap-5 lg:gap-6">
+          <div className="hidden lg:flex items-center gap-5 xl:gap-6">
             <Link to="/explore" className={navLinkClass("/explore")}>
               Explore
             </Link>
@@ -402,7 +402,7 @@ const Navbar = () => {
         </div>
 
         {/* Right: Search + Account Controls (Desktop) */}
-        <div className="hidden md:flex items-center gap-3 lg:gap-4">
+        <div className="hidden lg:flex items-center gap-3 xl:gap-4">
           <form onSubmit={handleSearchSubmit} className="relative hidden xl:block">
             <label htmlFor="nav-search" className="sr-only">
               Search campaigns
@@ -583,8 +583,8 @@ const Navbar = () => {
           )}
         </div>
 
-        {/* Mobile Controls */}
-        <div className="flex items-center gap-2 md:hidden">
+        {/* Mobile & Tablet Controls */}
+        <div className="flex items-center gap-2 lg:hidden">
           {user && (
             <button
               type="button"
@@ -647,14 +647,14 @@ const Navbar = () => {
 
       {/* Mobile Notifications Panel */}
       {showNotifications && user && (
-        <div className="animate-fade-in md:hidden bg-white border-t border-gray-100 px-4 py-3">
+        <div className="animate-fade-in lg:hidden bg-white border-t border-gray-100 px-4 py-3 max-h-[calc(100vh-4rem)] overflow-y-auto">
           {renderNotificationPanelContent()}
         </div>
       )}
 
       {/* Mobile Menu */}
       {menuOpen && (
-        <div className="animate-fade-in md:hidden bg-white border-t border-gray-100 px-4 py-3 space-y-2">
+        <div className="animate-fade-in lg:hidden bg-white border-t border-gray-100 px-4 py-3 space-y-2 max-h-[calc(100vh-4rem)] overflow-y-auto">
           <form onSubmit={handleSearchSubmit}>
             <label htmlFor="mobile-nav-search" className="sr-only">
               Search campaigns

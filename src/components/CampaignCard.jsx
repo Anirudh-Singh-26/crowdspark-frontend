@@ -106,14 +106,22 @@ export default function CampaignCard({ campaign, compact = false, onSaveToggle }
 
         <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-black/35 to-transparent pointer-events-none" />
 
-        <span className="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-white/95 backdrop-blur-sm text-[11px] font-bold uppercase tracking-wider text-green-700 shadow-sm pointer-events-none">
+        <span
+          className={`absolute top-2.5 left-2.5 rounded-md bg-white/95 backdrop-blur-sm font-bold uppercase tracking-wider text-green-700 shadow-sm pointer-events-none ${
+            compact
+              ? "px-2 py-0.5 text-[10px] max-w-[108px] truncate"
+              : "px-2.5 py-1 text-[11px]"
+          }`}
+        >
           {campaign.category || "General"}
         </span>
 
-        <div className="absolute top-3 right-3 flex items-center gap-1.5">
+        <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5">
           {daysLeft !== null && (
             <span
-              className={`px-2.5 py-1 rounded-md text-[11px] font-semibold backdrop-blur-sm shadow-sm pointer-events-none ${
+              className={`rounded-md font-semibold backdrop-blur-sm shadow-sm pointer-events-none ${
+                compact ? "px-2 py-0.5 text-[10px]" : "px-2.5 py-1 text-[11px]"
+              } ${
                 isEnded
                   ? "bg-gray-900/75 text-white"
                   : "bg-white/95 text-gray-700"
@@ -156,17 +164,23 @@ export default function CampaignCard({ campaign, compact = false, onSaveToggle }
       </div>
 
       <div
-        className={`flex-1 flex flex-col ${compact ? "p-4 sm:p-5" : "p-5 sm:p-6"}`}
+        className={`flex-1 flex flex-col ${compact ? "p-3.5 sm:p-4" : "p-5 sm:p-6"}`}
       >
         <Link to={`/campaign/${campaign._id}`} className="block mb-1.5">
-          <h3 className="text-lg sm:text-xl font-bold text-gray-950 group-hover:text-green-700 transition-colors line-clamp-1">
+          <h3
+            className={`font-bold text-gray-950 group-hover:text-green-700 transition-colors line-clamp-1 ${
+              compact ? "text-base" : "text-lg sm:text-xl"
+            }`}
+          >
             {campaign.title}
           </h3>
         </Link>
 
         <p
-          className={`text-sm text-gray-600 line-clamp-2 flex-1 leading-relaxed ${
-            compact ? "mb-3" : "min-h-[2.5rem] mb-4"
+          className={`text-gray-600 line-clamp-2 flex-1 leading-relaxed ${
+            compact
+              ? "text-xs sm:text-[13px] min-h-[2.25rem] mb-2.5"
+              : "text-sm min-h-[2.5rem] mb-4"
           }`}
         >
           {campaign.description}
@@ -199,14 +213,18 @@ export default function CampaignCard({ campaign, compact = false, onSaveToggle }
               style={{ width: `${percentage}%` }}
             />
           </div>
-          <div className="flex items-baseline justify-between text-sm">
-            <span className="font-bold text-gray-950 tabular-nums">
+          <div
+            className={`flex items-baseline justify-between gap-2 ${
+              compact ? "text-xs sm:text-[13px]" : "text-sm"
+            }`}
+          >
+            <span className="font-bold text-gray-950 tabular-nums min-w-0 truncate">
               ₹{raised.toLocaleString("en-IN")}
-              <span className="font-normal text-gray-500 ml-1 text-xs">
+              <span className="font-normal text-gray-500 ml-1 text-[11px]">
                 of ₹{goal.toLocaleString("en-IN")}
               </span>
             </span>
-            <span className="text-xs font-bold text-green-700 bg-green-50 px-2 py-0.5 rounded tabular-nums">
+            <span className="text-[11px] font-bold text-green-700 bg-green-50 px-1.5 py-0.5 rounded tabular-nums shrink-0">
               {percentage}%
             </span>
           </div>
@@ -214,25 +232,25 @@ export default function CampaignCard({ campaign, compact = false, onSaveToggle }
 
         {/* Actions */}
         <div
-          className={`flex items-center gap-2.5 border-t border-gray-100 ${
+          className={`flex items-center gap-2 border-t border-gray-100 ${
             compact ? "pt-3" : "pt-3.5"
           }`}
         >
           <Link
             to={`/campaign/${campaign._id}`}
-            className={`text-center px-3.5 text-sm font-semibold rounded-lg active:scale-[0.98] transition-all duration-200 ${
+            className={`text-center font-semibold rounded-lg active:scale-[0.98] transition-all duration-200 ${
               isEnded
                 ? "w-full text-gray-800 bg-gray-100 hover:bg-gray-200 border border-gray-200"
                 : "flex-1 text-gray-700 bg-gray-50 hover:bg-gray-100 border border-gray-200"
-            } ${compact ? "py-2" : "py-2.5"}`}
+            } ${compact ? "px-2.5 py-2 text-xs sm:text-[13px]" : "px-3.5 py-2.5 text-sm"}`}
           >
             View Details
           </Link>
           {!isEnded && (
             <Link
               to={`/support/${campaign._id}`}
-              className={`flex-1 text-center px-3.5 text-sm font-semibold text-white bg-green-600 hover:bg-green-700 rounded-lg shadow-sm active:scale-[0.98] transition-all duration-200 ${
-                compact ? "py-2" : "py-2.5"
+              className={`flex-1 text-center font-semibold text-white bg-green-600 hover:bg-green-700 rounded-lg shadow-sm active:scale-[0.98] transition-all duration-200 ${
+                compact ? "px-2.5 py-2 text-xs sm:text-[13px]" : "px-3.5 py-2.5 text-sm"
               }`}
             >
               Support

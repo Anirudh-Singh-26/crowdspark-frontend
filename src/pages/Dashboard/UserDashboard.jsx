@@ -5,6 +5,8 @@ import axios from "../../utils/axiosInstance";
 import socket from "../../components/Socket";
 import PageHeader from "../../components/PageHeader";
 import PageSkeleton from "../../components/PageSkeleton";
+import { downloadAuthenticatedFile } from "../../utils/downloadFile";
+import { useToast } from "../../context/ToastContext";
 
 const ROLE_LABELS = {
   admin: "Administrator",
@@ -16,6 +18,7 @@ const CAMPAIGNS_PER_PAGE = 6;
 
 export default function UserDashboard() {
   const user = useSelector((state) => state.auth.user);
+  const toast = useToast();
   const [campaigns, setCampaigns] = useState([]);
   const [visibleCampaigns, setVisibleCampaigns] = useState(CAMPAIGNS_PER_PAGE);
   const [contributions, setContributions] = useState([]);
@@ -25,30 +28,43 @@ export default function UserDashboard() {
   const [requestLoading, setRequestLoading] = useState(false);
   const [hasRequestedUpgrade, setHasRequestedUpgrade] = useState(false);
   const [downloadingId, setDownloadingId] = useState("");
+  const [exportingCsv, setExportingCsv] = useState(false);
 
   const handleDownloadInvoice = async (txId) => {
     if (!txId || downloadingId) return;
     setDownloadingId(txId);
     setDashboardError("");
     try {
-      const res = await axios.get(`/invoice/${txId}`, {
-        responseType: "blob",
-      });
-      const url = URL.createObjectURL(res.data);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `fundora-invoice-${txId}.pdf`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      URL.revokeObjectURL(url);
-    } catch (err) {
-      setDashboardError(
-        err.response?.data?.message ||
-          "Failed to download invoice. Please try again."
+      await downloadAuthenticatedFile(
+        `/invoice/${txId}`,
+        `fundora-receipt-${txId}.pdf`
       );
+      toast.success("Official PDF receipt downloaded.");
+    } catch (err) {
+      const msg = err.message || "Failed to download receipt. Please try again.";
+      setDashboardError(msg);
+      toast.error(msg);
     } finally {
       setDownloadingId("");
+    }
+  };
+
+  const handleExportMyCsv = async () => {
+    if (exportingCsv) return;
+    setExportingCsv(true);
+    setDashboardError("");
+    try {
+      await downloadAuthenticatedFile(
+        "/me/export?format=csv",
+        "fundora-my-contributions.csv"
+      );
+      toast.success("Contributions exported as CSV.");
+    } catch (err) {
+      const msg = err.message || "Failed to export CSV.";
+      setDashboardError(msg);
+      toast.error(msg);
+    } finally {
+      setExportingCsv(false);
     }
   };
 
@@ -478,9 +494,21 @@ export default function UserDashboard() {
 
         {/* My Contributions */}
         <section id="contributions">
-          <h2 className="text-xl font-bold text-gray-900 mb-4">
-            Contribution History
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <h2 className="text-xl font-bold text-gray-900">
+              Contribution History
+            </h2>
+            {contributions.length > 0 && (
+              <button
+                type="button"
+                disabled={exportingCsv}
+                onClick={handleExportMyCsv}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-50 text-xs sm:text-sm font-semibold text-gray-800 transition-colors"
+              >
+                {exportingCsv ? "Exporting..." : "Export CSV"}
+              </button>
+            )}
+          </div>
 
           {contributions.length === 0 ? (
             <div className="bg-white border border-dashed border-gray-300 rounded-xl p-8 text-center">
@@ -498,7 +526,8 @@ export default function UserDashboard() {
             <>
               {/* Desktop / Tablet Table */}
               <div className="hidden sm:block bg-white border border-gray-200 rounded-xl overflow-hidden">
-                <table className="w-full text-left border-collapse">
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[540px] text-left border-collapse">
                   <thead className="bg-gray-50 border-b border-gray-200 text-xs font-semibold uppercase tracking-wider text-gray-500">
                     <tr>
                       <th className="px-6 py-3.5">Campaign</th>
@@ -547,11 +576,11 @@ export default function UserDashboard() {
                               type="button"
                               disabled={downloadingId === txId}
                               onClick={() => handleDownloadInvoice(txId)}
-                              className="text-sm font-medium text-green-700 hover:underline disabled:opacity-50"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-green-200 bg-green-50/70 hover:bg-green-100 text-xs font-semibold text-green-800 transition-colors disabled:opacity-50"
                             >
                               {downloadingId === txId
-                                ? "Downloading..."
-                                : "Download Invoice"}
+                                ? "Preparing..."
+                                : "PDF Receipt"}
                             </button>
                           </td>
                         </tr>
@@ -559,6 +588,7 @@ export default function UserDashboard() {
                     })}
                   </tbody>
                 </table>
+                </div>
               </div>
 
               {/* Mobile Stacked Cards */}
@@ -608,8 +638,8 @@ export default function UserDashboard() {
                           className="font-semibold text-green-700 hover:underline disabled:opacity-50"
                         >
                           {downloadingId === txId
-                            ? "Downloading..."
-                            : "Download Invoice"}
+                            ? "Preparing..."
+                            : "PDF Receipt"}
                         </button>
                       </div>
                     </div>

@@ -7,6 +7,7 @@ import socket from "../components/Socket";
 import PageHeader from "../components/PageHeader";
 import PageSkeleton from "../components/PageSkeleton";
 import { useToast } from "../context/ToastContext";
+import { downloadAuthenticatedFile } from "../utils/downloadFile";
 
 const ROLE_LABELS = {
   admin: "Administrator",
@@ -182,27 +183,19 @@ export default function ProfileSettings() {
     if (exportingFormat) return;
     setExportingFormat(format);
     try {
-      const res = await axios.get(`/me/export?format=${format}`, {
-        responseType: "blob",
-      });
-      const url = URL.createObjectURL(res.data);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download =
+      await downloadAuthenticatedFile(
+        `/me/export?format=${format}`,
         format === "csv"
           ? "fundora-my-contributions.csv"
-          : "fundora-my-data.json";
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      URL.revokeObjectURL(url);
+          : "fundora-my-data.json"
+      );
       toast.success(
         format === "csv"
           ? "Contribution history downloaded (CSV)."
           : "Account data exported (JSON)."
       );
     } catch (err) {
-      toast.error(err.response?.data?.message || "Data export failed.");
+      toast.error(err.message || "Data export failed.");
     } finally {
       setExportingFormat("");
     }
@@ -278,13 +271,14 @@ export default function ProfileSettings() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Sidebar Navigation */}
           <aside className="lg:col-span-3 space-y-1.5">
+            <div className="flex lg:flex-col gap-2 overflow-x-auto no-scrollbar lg:overflow-visible pb-1 lg:pb-0">
             <button
               type="button"
               onClick={() => setActiveTab("profile")}
-              className={`w-full text-left px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+              className={`shrink-0 whitespace-nowrap lg:w-full text-left px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
                 activeTab === "profile"
                   ? "bg-white text-green-700 border border-gray-200 shadow-sm"
-                  : "text-gray-600 hover:text-gray-950 hover:bg-gray-100"
+                  : "text-gray-600 hover:text-gray-950 hover:bg-gray-100 border border-transparent"
               }`}
             >
               Profile Details
@@ -292,10 +286,10 @@ export default function ProfileSettings() {
             <button
               type="button"
               onClick={() => setActiveTab("security")}
-              className={`w-full text-left px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+              className={`shrink-0 whitespace-nowrap lg:w-full text-left px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
                 activeTab === "security"
                   ? "bg-white text-green-700 border border-gray-200 shadow-sm"
-                  : "text-gray-600 hover:text-gray-950 hover:bg-gray-100"
+                  : "text-gray-600 hover:text-gray-950 hover:bg-gray-100 border border-transparent"
               }`}
             >
               Password &amp; Security
@@ -303,16 +297,17 @@ export default function ProfileSettings() {
             <button
               type="button"
               onClick={() => setActiveTab("privacy")}
-              className={`w-full text-left px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+              className={`shrink-0 whitespace-nowrap lg:w-full text-left px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
                 activeTab === "privacy"
                   ? "bg-white text-green-700 border border-gray-200 shadow-sm"
-                  : "text-gray-600 hover:text-gray-950 hover:bg-gray-100"
+                  : "text-gray-600 hover:text-gray-950 hover:bg-gray-100 border border-transparent"
               }`}
             >
               Data &amp; Privacy
             </button>
+            </div>
 
-            <div className="mt-6 p-5 rounded-2xl bg-white border border-gray-200 space-y-2">
+            <div className="hidden lg:block mt-6 p-5 rounded-2xl bg-white border border-gray-200 space-y-2">
               <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">
                 Account Overview
               </p>

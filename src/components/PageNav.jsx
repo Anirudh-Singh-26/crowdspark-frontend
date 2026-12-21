@@ -34,11 +34,11 @@ export default function PageNav({
 
   return (
     <div
-      className={`flex items-start sm:items-center justify-between gap-4 min-w-0 ${className}`}
+      className={`flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2 sm:gap-4 min-w-0 ${className}`}
     >
       {hasItems ? (
-        <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
-          <ol className="flex flex-wrap items-center gap-1.5 text-xs sm:text-sm text-gray-500">
+        <nav aria-label="Breadcrumb" className="min-w-0 flex-1 w-full">
+          <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs sm:text-sm text-gray-500">
             {items.map((item, idx) => {
               const isLast = idx === items.length - 1;
               return (
@@ -65,7 +65,7 @@ export default function PageNav({
                   {isLast || !item.to ? (
                     <span
                       aria-current={isLast ? "page" : undefined}
-                      className="text-gray-900 font-semibold truncate max-w-[180px] sm:max-w-[260px]"
+                      className="text-gray-900 font-semibold truncate max-w-[210px] sm:max-w-[260px]"
                     >
                       {item.label}
                     </span>
@@ -73,7 +73,7 @@ export default function PageNav({
                     <Link
                       to={item.to}
                       state={item.state}
-                      className="hover:text-green-700 transition-colors truncate max-w-[130px] sm:max-w-[200px]"
+                      className="hover:text-green-700 transition-colors truncate max-w-[140px] sm:max-w-[200px]"
                     >
                       {item.label}
                     </Link>
@@ -84,14 +84,14 @@ export default function PageNav({
           </ol>
         </nav>
       ) : (
-        <div className="flex-1" />
+        <div className="hidden sm:block flex-1" />
       )}
 
       {showBack && (
         <button
           type="button"
           onClick={handleBack}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 hover:border-gray-300 text-xs sm:text-sm font-medium text-gray-600 hover:text-gray-950 transition-colors shadow-[0_1px_2px_rgba(0,0,0,0.03)] active:scale-[0.98] shrink-0 cursor-pointer"
+          className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 hover:border-gray-300 text-xs sm:text-sm font-medium text-gray-600 hover:text-gray-950 transition-colors shadow-[0_1px_2px_rgba(0,0,0,0.03)] active:scale-[0.98] shrink-0 cursor-pointer"
         >
           <svg
             className="w-3.5 h-3.5 text-gray-500 shrink-0"
@@ -107,7 +107,7 @@ export default function PageNav({
               d="M15 19l-7-7 7-7"
             />
           </svg>
-          <span className="max-w-[180px] sm:max-w-none truncate">
+          <span className="max-w-[200px] sm:max-w-none truncate">
             {resolvedLabel}
           </span>
         </button>

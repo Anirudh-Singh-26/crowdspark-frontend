@@ -3,6 +3,14 @@ import { Link, useLocation } from "react-router-dom";
 import { useSelector } from "react-redux";
 import axios from "../utils/axiosInstance";
 import CampaignCard from "../components/CampaignCard";
+import { ScrollProgressBar, ScrollReveal } from "../components/home/ScrollReveal";
+import CampaignTickerBand from "../components/home/CampaignTickerBand";
+import TrustSpotlightShowcase from "../components/home/TrustSpotlightShowcase";
+import FundingJourneyRail from "../components/home/FundingJourneyRail";
+import CreatorsSpotlight from "../components/home/CreatorsSpotlight";
+import HomeFaqSection from "../components/home/HomeFaqSection";
+import GalaxyConstellationCTA from "../components/home/GalaxyConstellationCTA";
+import { readHeroSnapshot, saveHeroSnapshot } from "../utils/heroFallback";
 
 function CountUpNumber({ value, prefix = "", duration = 1100, startImmediately = false }) {
   const ref = useRef(null);
@@ -71,23 +79,6 @@ function CountUpNumber({ value, prefix = "", duration = 1100, startImmediately =
     </span>
   );
 }
-
-const GALAXY_STARS = [
-  { top: "12%", left: "8%", delay: "0s", size: "w-1 h-1" },
-  { top: "24%", left: "18%", delay: "1.4s", size: "w-1.5 h-1.5" },
-  { top: "15%", left: "34%", delay: "2.8s", size: "w-1 h-1" },
-  { top: "38%", left: "11%", delay: "0.7s", size: "w-1 h-1" },
-  { top: "68%", left: "14%", delay: "3.2s", size: "w-1.5 h-1.5" },
-  { top: "78%", left: "28%", delay: "1.9s", size: "w-1 h-1" },
-  { top: "18%", left: "58%", delay: "2.1s", size: "w-1 h-1" },
-  { top: "29%", left: "74%", delay: "0.4s", size: "w-1.5 h-1.5" },
-  { top: "14%", left: "89%", delay: "3.6s", size: "w-1 h-1" },
-  { top: "52%", left: "84%", delay: "1.1s", size: "w-1 h-1" },
-  { top: "72%", left: "76%", delay: "2.5s", size: "w-1.5 h-1.5" },
-  { top: "82%", left: "91%", delay: "0.9s", size: "w-1 h-1" },
-  { top: "44%", left: "93%", delay: "3.9s", size: "w-1 h-1" },
-  { top: "86%", left: "52%", delay: "1.7s", size: "w-1 h-1" },
-];
 
 const CATEGORY_META = [
   {
@@ -283,21 +274,37 @@ export default function Home() {
   const user = useSelector((state) => state.auth.user);
   const { hash } = useLocation();
   const [campaigns, setCampaigns] = useState([]);
+  const [creators, setCreators] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [creatorsLoading, setCreatorsLoading] = useState(true);
   const [error, setError] = useState("");
+  const [heroSnapshot] = useState(() => readHeroSnapshot());
+  const [heroImgFailed, setHeroImgFailed] = useState(false);
 
   const fetchCampaigns = useCallback(async () => {
     setLoading(true);
+    setCreatorsLoading(true);
     setError("");
-    try {
-      const res = await axios.get("/campaigns");
-      setCampaigns(Array.isArray(res.data) ? res.data : []);
-    } catch (err) {
-      console.error("Error fetching campaigns:", err.message);
+
+    const [campResult, creatorResult] = await Promise.allSettled([
+      axios.get("/campaigns"),
+      axios.get("/creators"),
+    ]);
+
+    if (campResult.status === "fulfilled") {
+      setCampaigns(Array.isArray(campResult.value.data) ? campResult.value.data : []);
+    } else {
+      console.error("Error fetching campaigns:", campResult.reason?.message);
       setError("Unable to load live campaigns right now.");
-    } finally {
-      setLoading(false);
     }
+    setLoading(false);
+
+    if (creatorResult.status === "fulfilled") {
+      setCreators(Array.isArray(creatorResult.value.data) ? creatorResult.value.data : []);
+    } else {
+      setCreators([]);
+    }
+    setCreatorsLoading(false);
   }, []);
 
   useEffect(() => {
@@ -426,6 +433,33 @@ export default function Home() {
     };
   }, [campaigns]);
 
+  const hasLiveHero = campaigns.length > 0;
+
+  useEffect(() => {
+    if (!hasLiveHero || !spotlightCampaign) return;
+    saveHeroSnapshot({
+      metrics,
+      leadingCategory: populatedCategories[0] || null,
+      spotlight: spotlightCampaign,
+      heroQueue,
+    });
+  }, [hasLiveHero, metrics, populatedCategories, spotlightCampaign, heroQueue]);
+
+  // Reset hero cover error state when live spotlight swaps in
+  useEffect(() => {
+    setHeroImgFailed(false);
+  }, [hasLiveHero, spotlightCampaign?._id]);
+
+  const heroMetrics = hasLiveHero ? metrics : heroSnapshot.metrics;
+  const heroLeadingCategory = hasLiveHero
+    ? populatedCategories[0] || null
+    : heroSnapshot.leadingCategory;
+  const heroSpotlight = hasLiveHero
+    ? spotlightCampaign
+    : heroSnapshot.spotlight;
+  const heroQueueItems = hasLiveHero ? heroQueue : heroSnapshot.heroQueue;
+  const heroIsBackup = !hasLiveHero;
+
   const startCampaignPath =
     user?.role === "campaignOwner" || user?.role === "admin"
       ? "/create"
@@ -435,6 +469,7 @@ export default function Home() {
 
   return (
     <div className="bg-white text-gray-900">
+      <ScrollProgressBar />
       {/* Hero Section */}
       <section className="relative overflow-hidden border-b border-gray-200/80 bg-[radial-gradient(ellipse_at_top_right,_rgba(22,163,74,0.10),_transparent_55%)]">
         <div
@@ -500,196 +535,200 @@ export default function Home() {
               )}
             </div>
 
-            {/* Live Hero Metrics Strip */}
+            {/* Live Hero Metrics Strip (instant cached/backup values until backend wakes) */}
             <div className="mt-7 pt-5 border-t border-gray-200/80 grid grid-cols-3 divide-x divide-gray-200 max-w-lg">
-              <div className="pr-4">
-                <p className="text-xl sm:text-2xl font-extrabold text-gray-950 tabular-nums">
-                  {loading || error ? (
-                    "—"
-                  ) : (
-                    <CountUpNumber
-                      value={metrics.totalRaised}
-                      prefix="₹"
-                      startImmediately
-                    />
-                  )}
+              <div className="pr-2 sm:pr-4 min-w-0">
+                <p className="text-base sm:text-2xl font-extrabold text-gray-950 tabular-nums truncate">
+                  <CountUpNumber
+                    value={heroMetrics.totalRaised}
+                    prefix="₹"
+                    startImmediately
+                  />
                 </p>
-                <p className="text-xs font-medium text-gray-500 mt-0.5">
+                <p className="text-[11px] sm:text-xs font-medium text-gray-500 mt-0.5 leading-tight">
                   Total raised
                 </p>
               </div>
-              <div className="px-4">
-                <p className="text-xl sm:text-2xl font-extrabold text-gray-950 tabular-nums">
-                  {loading || error ? (
-                    "—"
-                  ) : (
-                    <CountUpNumber
-                      value={metrics.totalCampaigns}
-                      startImmediately
-                    />
-                  )}
+              <div className="px-2 sm:px-4 min-w-0">
+                <p className="text-base sm:text-2xl font-extrabold text-gray-950 tabular-nums truncate">
+                  <CountUpNumber
+                    value={heroMetrics.totalCampaigns}
+                    startImmediately
+                  />
                 </p>
-                <p className="text-xs font-medium text-gray-500 mt-0.5">
+                <p className="text-[11px] sm:text-xs font-medium text-gray-500 mt-0.5 leading-tight">
                   Campaigns listed
                 </p>
               </div>
-              <div className="pl-4">
-                <p className="text-xl sm:text-2xl font-extrabold text-gray-950 tabular-nums">
-                  {loading || error ? (
-                    "—"
-                  ) : (
-                    <CountUpNumber
-                      value={metrics.uniqueSupporters}
-                      startImmediately
-                    />
-                  )}
+              <div className="pl-2 sm:pl-4 min-w-0">
+                <p className="text-base sm:text-2xl font-extrabold text-gray-950 tabular-nums truncate">
+                  <CountUpNumber
+                    value={heroMetrics.uniqueSupporters}
+                    startImmediately
+                  />
                 </p>
-                <p className="text-xs font-medium text-gray-500 mt-0.5">
+                <p className="text-[11px] sm:text-xs font-medium text-gray-500 mt-0.5 leading-tight">
                   Unique backers
                 </p>
               </div>
             </div>
 
-            {/* Live Highlights Row (balances left hero column with real data) */}
-            {!loading && !error && (
-              <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-xl">
+            {/* Live Highlights Row (instant backup during cold start, swaps seamlessly to live data) */}
+            <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-xl">
+              <Link
+                to="/explore?status=active"
+                className="group p-4 rounded-xl bg-white border border-gray-200/90 hover:border-green-300 shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-all flex items-center justify-between gap-3"
+              >
+                <div className="min-w-0">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-gray-500">
+                    Funding Momentum
+                  </p>
+                  <p className="text-sm font-bold text-gray-950 mt-0.5 tabular-nums">
+                    {heroMetrics.activeCount} active ·{" "}
+                    {heroMetrics.halfwayFunded} halfway+
+                  </p>
+                  <div className="mt-2 h-1.5 w-36 max-w-full bg-gray-100 rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-green-600 rounded-full transition-all duration-500"
+                      style={{
+                        width: `${
+                          heroMetrics.totalCampaigns > 0
+                            ? Math.max(
+                                Math.round(
+                                  (heroMetrics.halfwayFunded /
+                                    heroMetrics.totalCampaigns) *
+                                    100
+                                ),
+                                8
+                              )
+                            : 0
+                        }%`,
+                      }}
+                    />
+                  </div>
+                </div>
+                <span className="text-sm font-semibold text-green-700 group-hover:translate-x-0.5 transition-transform shrink-0">
+                  →
+                </span>
+              </Link>
+
+              {heroLeadingCategory ? (
                 <Link
-                  to="/explore?status=active"
+                  to={`/explore?category=${encodeURIComponent(
+                    heroLeadingCategory.name
+                  )}`}
                   className="group p-4 rounded-xl bg-white border border-gray-200/90 hover:border-green-300 shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-all flex items-center justify-between gap-3"
                 >
                   <div className="min-w-0">
                     <p className="text-[11px] font-bold uppercase tracking-wider text-gray-500">
-                      Funding Momentum
+                      Leading Cause
                     </p>
-                    <p className="text-sm font-bold text-gray-950 mt-0.5 tabular-nums">
-                      {metrics.activeCount} active · {metrics.halfwayFunded}{" "}
-                      halfway+
+                    <p className="text-sm font-bold text-gray-950 mt-0.5 truncate">
+                      {heroLeadingCategory.name}
                     </p>
-                    <div className="mt-2 h-1.5 w-36 max-w-full bg-gray-100 rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-green-600 rounded-full"
-                        style={{
-                          width: `${
-                            metrics.totalCampaigns > 0
-                              ? Math.max(
-                                  Math.round(
-                                    (metrics.halfwayFunded /
-                                      metrics.totalCampaigns) *
-                                      100
-                                  ),
-                                  8
-                                )
-                              : 0
-                          }%`,
-                        }}
-                      />
-                    </div>
+                    <p className="text-xs font-medium text-green-700 mt-1 tabular-nums">
+                      ₹{heroLeadingCategory.raised.toLocaleString("en-IN")}{" "}
+                      raised · {heroLeadingCategory.count} projects
+                    </p>
                   </div>
                   <span className="text-sm font-semibold text-green-700 group-hover:translate-x-0.5 transition-transform shrink-0">
                     →
                   </span>
                 </Link>
-
-                {populatedCategories[0] ? (
-                  <Link
-                    to={`/explore?category=${encodeURIComponent(
-                      populatedCategories[0].name
-                    )}`}
-                    className="group p-4 rounded-xl bg-white border border-gray-200/90 hover:border-green-300 shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-all flex items-center justify-between gap-3"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-gray-500">
-                        Leading Cause
-                      </p>
-                      <p className="text-sm font-bold text-gray-950 mt-0.5 truncate">
-                        {populatedCategories[0].name}
-                      </p>
-                      <p className="text-xs font-medium text-green-700 mt-1 tabular-nums">
-                        ₹
-                        {populatedCategories[0].raised.toLocaleString("en-IN")}{" "}
-                        raised · {populatedCategories[0].count} projects
-                      </p>
-                    </div>
-                    <span className="text-sm font-semibold text-green-700 group-hover:translate-x-0.5 transition-transform shrink-0">
-                      →
-                    </span>
-                  </Link>
-                ) : (
-                  <Link
-                    to="/how-it-works"
-                    className="group p-4 rounded-xl bg-white border border-gray-200/90 hover:border-green-300 shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-all flex items-center justify-between gap-3"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-gray-500">
-                        How It Works
-                      </p>
-                      <p className="text-sm font-bold text-gray-950 mt-0.5">
-                        Verified INR checkout
-                      </p>
-                      <p className="text-xs text-gray-500 mt-1">
-                        Instant receipts &amp; live updates
-                      </p>
-                    </div>
-                    <span className="text-sm font-semibold text-green-700 group-hover:translate-x-0.5 transition-transform shrink-0">
-                      →
-                    </span>
-                  </Link>
-                )}
-              </div>
-            )}
+              ) : (
+                <Link
+                  to="/how-it-works"
+                  className="group p-4 rounded-xl bg-white border border-gray-200/90 hover:border-green-300 shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-all flex items-center justify-between gap-3"
+                >
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-gray-500">
+                      How It Works
+                    </p>
+                    <p className="text-sm font-bold text-gray-950 mt-0.5">
+                      Verified INR checkout
+                    </p>
+                    <p className="text-xs text-gray-500 mt-1">
+                      Instant receipts &amp; live updates
+                    </p>
+                  </div>
+                  <span className="text-sm font-semibold text-green-700 group-hover:translate-x-0.5 transition-transform shrink-0">
+                    →
+                  </span>
+                </Link>
+              )}
+            </div>
           </div>
 
           <div className="lg:col-span-5 animate-fade-in-up anim-delay-100">
-            {loading ? (
-              <CampaignSkeleton />
-            ) : spotlightCampaign ? (
+            {heroSpotlight ? (
               <div className="bg-white border border-gray-200/90 rounded-2xl overflow-hidden shadow-xl shadow-gray-900/[0.06]">
                 {/* Window Header */}
-                <div className="px-4 py-2.5 bg-gray-50 border-b border-gray-200/80 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
+                <div className="px-4 py-2.5 bg-gray-50 border-b border-gray-200/80 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
                     <span
-                      className={`w-2 h-2 rounded-full ${
-                        isCampaignActive(spotlightCampaign)
+                      className={`w-2 h-2 rounded-full shrink-0 ${
+                        heroIsBackup && loading
+                          ? "bg-emerald-500 animate-pulse"
+                          : isCampaignActive(heroSpotlight)
                           ? "bg-green-500"
                           : "bg-gray-400"
                       }`}
                     />
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-gray-600">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-gray-600 truncate">
                       Featured Snapshot
                     </span>
                   </div>
-                  <Link
-                    to="/explore"
-                    className="text-xs font-semibold text-green-700 hover:underline"
-                  >
-                    View all →
-                  </Link>
+                  {heroIsBackup && loading ? (
+                    <span className="text-[11px] font-medium text-emerald-700 whitespace-nowrap shrink-0">
+                      Syncing live…
+                    </span>
+                  ) : (
+                    <Link
+                      to="/explore"
+                      className="text-xs font-semibold text-green-700 hover:underline whitespace-nowrap shrink-0"
+                    >
+                      {heroIsBackup && error ? "Snapshot · View all →" : "View all →"}
+                    </Link>
+                  )}
                 </div>
 
                 {/* Featured Campaign Main Preview */}
                 {(() => {
-                  const raised = Number(spotlightCampaign.raisedAmount) || 0;
-                  const goal = Number(spotlightCampaign.goalAmount) || 0;
+                  const raised = Number(heroSpotlight.raisedAmount) || 0;
+                  const goal = Number(heroSpotlight.goalAmount) || 0;
                   const pct =
                     goal > 0
                       ? Math.min(Math.round((raised / goal) * 100), 100)
                       : 0;
-                  const isActive = isCampaignActive(spotlightCampaign);
+                  const isActive = isCampaignActive(heroSpotlight);
+                  const detailTo = heroSpotlight._id
+                    ? `/campaign/${heroSpotlight._id}`
+                    : "/explore";
+                  const supportTo = heroSpotlight._id
+                    ? `/support/${heroSpotlight._id}`
+                    : "/explore?status=active";
 
                   return (
                     <div className="p-4">
                       <Link
-                        to={`/campaign/${spotlightCampaign._id}`}
-                        className="group relative block aspect-[16/7] w-full rounded-xl overflow-hidden bg-gray-100 mb-3"
+                        to={detailTo}
+                        className="group relative block aspect-[16/7] w-full rounded-xl overflow-hidden bg-gradient-to-br from-emerald-50 to-green-100 mb-3"
                       >
-                        <img
-                          src={spotlightCampaign.image}
-                          alt={spotlightCampaign.title}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                        />
+                        {heroSpotlight.image && !heroImgFailed ? (
+                          <img
+                            src={heroSpotlight.image}
+                            alt={heroSpotlight.title}
+                            onError={() => setHeroImgFailed(true)}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center text-xs font-semibold text-green-800/70">
+                            {heroSpotlight.category || "Fundora Campaign"}
+                          </div>
+                        )}
                         <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-black/50 to-transparent pointer-events-none" />
                         <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-md bg-white/95 text-[10px] font-bold uppercase tracking-wider text-green-700 shadow-sm">
-                          {spotlightCampaign.category || "General"}
+                          {heroSpotlight.category || "General"}
                         </span>
                         <span
                           className={`absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md text-[10px] font-semibold shadow-sm ${
@@ -703,19 +742,19 @@ export default function Home() {
                       </Link>
 
                       <Link
-                        to={`/campaign/${spotlightCampaign._id}`}
+                        to={detailTo}
                         className="block font-bold text-base sm:text-lg text-gray-950 hover:text-green-700 transition-colors line-clamp-1"
                       >
-                        {spotlightCampaign.title}
+                        {heroSpotlight.title}
                       </Link>
                       <p className="text-xs text-gray-500 mt-0.5 line-clamp-1">
-                        {spotlightCampaign.description}
+                        {heroSpotlight.description}
                       </p>
 
                       <div className="mt-3">
                         <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden mb-1.5">
                           <div
-                            className="h-full bg-gradient-to-r from-green-500 to-emerald-600 rounded-full"
+                            className="h-full bg-gradient-to-r from-green-500 to-emerald-600 rounded-full transition-all duration-500"
                             style={{ width: `${pct}%` }}
                           />
                         </div>
@@ -734,7 +773,7 @@ export default function Home() {
 
                       <div className="flex items-center gap-2 mt-3.5">
                         <Link
-                          to={`/campaign/${spotlightCampaign._id}`}
+                          to={detailTo}
                           className={`text-center px-3 py-2 rounded-lg text-xs font-semibold border border-gray-200 bg-gray-50 hover:bg-gray-100 text-gray-800 transition-colors ${
                             isActive ? "flex-1" : "w-full"
                           }`}
@@ -743,7 +782,7 @@ export default function Home() {
                         </Link>
                         {isActive && (
                           <Link
-                            to={`/support/${spotlightCampaign._id}`}
+                            to={supportTo}
                             className="flex-1 text-center px-3 py-2 rounded-lg text-xs font-semibold bg-green-600 hover:bg-green-700 text-white transition-colors"
                           >
                             Support Now
@@ -755,25 +794,31 @@ export default function Home() {
                 })()}
 
                 {/* Also Trending Mini Queue */}
-                {heroQueue.length > 0 && (
+                {heroQueueItems.length > 0 && (
                   <div className="border-t border-gray-100 bg-gray-50/60 divide-y divide-gray-100">
-                    {heroQueue.map((item) => {
+                    {heroQueueItems.map((item, idx) => {
                       const raised = Number(item.raisedAmount) || 0;
                       const goal = Number(item.goalAmount) || 0;
                       const pct =
                         goal > 0
                           ? Math.min(Math.round((raised / goal) * 100), 100)
                           : 0;
+                      const itemTo = item._id
+                        ? `/campaign/${item._id}`
+                        : "/explore";
                       return (
                         <Link
-                          key={item._id}
-                          to={`/campaign/${item._id}`}
+                          key={item._id || `fallback-q-${idx}`}
+                          to={itemTo}
                           className="group flex items-center gap-3 px-4 py-2.5 hover:bg-white transition-colors"
                         >
                           <img
                             src={item.image}
                             alt={item.title}
-                            className="w-12 h-9 rounded-lg object-cover bg-gray-200 shrink-0"
+                            onError={(e) => {
+                              e.currentTarget.style.display = "none";
+                            }}
+                            className="w-12 h-9 rounded-lg object-cover bg-emerald-100 shrink-0"
                           />
                           <div className="min-w-0 flex-1">
                             <p className="text-xs font-bold text-gray-900 group-hover:text-green-700 truncate transition-colors">
@@ -782,7 +827,7 @@ export default function Home() {
                             <div className="flex items-center gap-2 mt-1">
                               <div className="flex-1 h-1.5 bg-gray-200/80 rounded-full overflow-hidden">
                                 <div
-                                  className="h-full bg-green-600 rounded-full"
+                                  className="h-full bg-green-600 rounded-full transition-all duration-500"
                                   style={{ width: `${pct}%` }}
                                 />
                               </div>
@@ -831,7 +876,7 @@ export default function Home() {
               </span>
               <div className="min-w-0">
                 <p className="text-xs font-bold text-gray-950 truncate">Verified INR Payments</p>
-                <p className="text-[11px] text-gray-500 truncate">Razorpay HMAC-checked pledges</p>
+                <p className="text-[11px] text-gray-500 truncate">Razorpay-verified INR pledges</p>
               </div>
             </div>
 
@@ -1024,7 +1069,7 @@ export default function Home() {
             rightSlot={
               error ? (
                 <span className="text-xs text-amber-700 font-medium">
-                  Live database metrics unavailable
+                  Live metrics temporarily unavailable
                 </span>
               ) : null
             }
@@ -1052,7 +1097,7 @@ export default function Home() {
                 </p>
                 <p className="text-sm text-green-100/80 mt-3 leading-relaxed max-w-sm">
                   Every rupee shown here reflects verified contributions logged
-                  against campaigns in the live database.
+                  across active and completed campaigns on Fundora.
                 </p>
               </div>
               <div className="relative z-10 pt-6 mt-6 border-t border-white/10 flex items-center justify-between text-xs text-green-200/90">
@@ -1182,8 +1227,10 @@ export default function Home() {
             </div>
           ) : trendingCampaigns.length > 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7">
-              {trendingCampaigns.map((campaign) => (
-                <CampaignCard key={campaign._id} campaign={campaign} />
+              {trendingCampaigns.map((campaign, idx) => (
+                <ScrollReveal key={campaign._id} variant="up" delay={idx * 65}>
+                  <CampaignCard campaign={campaign} />
+                </ScrollReveal>
               ))}
             </div>
           ) : (
@@ -1214,327 +1261,31 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Why Choose Fundora */}
-      <section className="py-12 sm:py-16 bg-gray-50 border-t border-gray-200/80">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-10">
-          <SectionHeading
-            kicker="Built for Trust"
-            title="Why Choose Fundora"
-            description="Every workflow is engineered for clarity—from publishing a project to verifying contributions."
-          />
+      {/* Live Campaign Momentum Ticker */}
+      {!loading && !error && trendingCampaigns.length > 0 && (
+        <CampaignTickerBand campaigns={campaigns} />
+      )}
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="p-6 sm:p-7 rounded-2xl border border-gray-200 bg-white hover:border-green-200 hover:-translate-y-1 hover:shadow-lg hover:shadow-gray-900/5 transition-all duration-300">
-              <div className="flex items-center justify-between mb-5">
-                <div className="w-11 h-11 rounded-xl bg-green-50 text-green-700 flex items-center justify-center">
-                  <svg
-                    className="w-5 h-5"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth="1.8"
-                      d="M12 6v6m0 0v6m0-6h6m-6 0H6"
-                    />
-                  </svg>
-                </div>
-                <span className="text-xs font-bold text-gray-300">01</span>
-              </div>
-              <h3 className="text-lg font-bold text-gray-950 mb-2">
-                Straightforward Setup
-              </h3>
-              <p className="text-sm text-gray-600 leading-relaxed">
-                Define your funding goal, deadline, category, and cover image
-                from a single form with a live card preview.
-              </p>
-            </div>
+      {/* Why Choose Fundora — Interactive Spotlight Showcase */}
+      <TrustSpotlightShowcase
+        campaigns={trendingCampaigns}
+        startCampaignPath={startCampaignPath}
+      />
 
-            <div className="p-6 sm:p-7 rounded-2xl border border-gray-200 bg-white hover:border-green-200 hover:-translate-y-1 hover:shadow-lg hover:shadow-gray-900/5 transition-all duration-300">
-              <div className="flex items-center justify-between mb-5">
-                <div className="w-11 h-11 rounded-xl bg-green-50 text-green-700 flex items-center justify-center">
-                  <svg
-                    className="w-5 h-5"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth="1.8"
-                      d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"
-                    />
-                  </svg>
-                </div>
-                <span className="text-xs font-bold text-gray-300">02</span>
-              </div>
-              <h3 className="text-lg font-bold text-gray-950 mb-2">
-                Verified INR Payments
-              </h3>
-              <p className="text-sm text-gray-600 leading-relaxed">
-                Every contribution is processed via Razorpay, verified
-                server-side, and paired with a downloadable PDF invoice.
-              </p>
-            </div>
+      {/* How Fundora Works — Scroll-Linked Interactive Journey Rail */}
+      <FundingJourneyRail
+        campaigns={campaigns}
+        startCampaignPath={startCampaignPath}
+      />
 
-            <div className="p-6 sm:p-7 rounded-2xl border border-gray-200 bg-white hover:border-green-200 hover:-translate-y-1 hover:shadow-lg hover:shadow-gray-900/5 transition-all duration-300">
-              <div className="flex items-center justify-between mb-5">
-                <div className="w-11 h-11 rounded-xl bg-green-50 text-green-700 flex items-center justify-center">
-                  <svg
-                    className="w-5 h-5"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth="1.8"
-                      d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
-                    />
-                  </svg>
-                </div>
-                <span className="text-xs font-bold text-gray-300">03</span>
-              </div>
-              <h3 className="text-lg font-bold text-gray-950 mb-2">
-                Real-Time Updates
-              </h3>
-              <p className="text-sm text-gray-600 leading-relaxed">
-                Campaign owners receive live backing notifications and can track
-                funding milestones from their dashboard.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* Featured Creators — Interactive 3D Tilt Showcase */}
+      <CreatorsSpotlight creators={creators} loading={creatorsLoading} />
 
-      {/* How Fundora Works */}
-      <section
-        id="how-it-works"
-        className="py-12 sm:py-16 bg-white border-t border-gray-200/80 scroll-mt-20"
-      >
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-10">
-          <SectionHeading
-            kicker="Process"
-            title="How Fundora Works"
-            description="A transparent workflow from project creation to verified support."
-          />
+      {/* Frequently Asked Questions — Animated Accordion */}
+      <HomeFaqSection />
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="p-6 sm:p-7 rounded-2xl bg-gray-50/70 border border-gray-200 hover:bg-white hover:border-green-200 hover:-translate-y-1 transition-all duration-300">
-              <span className="inline-block px-2.5 py-1 rounded-md bg-green-100/80 text-xs font-bold tracking-wider text-green-800 uppercase">
-                Step 01
-              </span>
-              <h3 className="text-lg font-bold text-gray-950 mt-3 mb-2">
-                Create or Request Access
-              </h3>
-              <p className="text-sm text-gray-600 leading-relaxed">
-                Register as a campaign owner or request an account upgrade from
-                your backer dashboard to publish your project.
-              </p>
-            </div>
-
-            <div className="p-6 sm:p-7 rounded-2xl bg-gray-50/70 border border-gray-200 hover:bg-white hover:border-green-200 hover:-translate-y-1 transition-all duration-300">
-              <span className="inline-block px-2.5 py-1 rounded-md bg-green-100/80 text-xs font-bold tracking-wider text-green-800 uppercase">
-                Step 02
-              </span>
-              <h3 className="text-lg font-bold text-gray-950 mt-3 mb-2">
-                Contribute Securely
-              </h3>
-              <p className="text-sm text-gray-600 leading-relaxed">
-                Backers support active campaigns in INR through Razorpay with
-                optional encouragement messages visible on the campaign page.
-              </p>
-            </div>
-
-            <div className="p-6 sm:p-7 rounded-2xl bg-gray-50/70 border border-gray-200 hover:bg-white hover:border-green-200 hover:-translate-y-1 transition-all duration-300">
-              <span className="inline-block px-2.5 py-1 rounded-md bg-green-100/80 text-xs font-bold tracking-wider text-green-800 uppercase">
-                Step 03
-              </span>
-              <h3 className="text-lg font-bold text-gray-950 mt-3 mb-2">
-                Track &amp; Download Invoices
-              </h3>
-              <p className="text-sm text-gray-600 leading-relaxed">
-                Both creators and backers can review contribution history and
-                download PDF invoices anytime from their dashboard.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Ripple of Impact */}
-      <section className="py-14 sm:py-20 bg-gradient-to-br from-green-50/70 via-white to-emerald-50/50 border-t border-green-100 overflow-hidden">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-10 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          <div className="lg:col-span-5">
-            <div className="flex items-center gap-2.5 mb-2.5">
-              <span className="h-0.5 w-6 bg-green-600 rounded-full" />
-              <span className="text-xs font-bold uppercase tracking-widest text-green-700">
-                Community Momentum
-              </span>
-            </div>
-            <h2 className="text-3xl sm:text-4xl font-extrabold text-gray-950 mb-4 leading-tight">
-              Every single backing ripples forward.
-            </h2>
-            <p className="text-gray-600 leading-relaxed mb-6">
-              Individual contributions compound into measurable progress. Every
-              verified payment updates the campaign total immediately, alerts
-              the creator in real time, and generates a permanent receipt.
-            </p>
-            {!loading && !error && (
-              <p className="text-sm font-medium text-gray-700 mb-6 pb-5 border-b border-green-100">
-                <span className="font-bold text-green-700 tabular-nums">
-                  ₹{metrics.totalRaised.toLocaleString("en-IN")}
-                </span>{" "}
-                already mobilized across{" "}
-                <span className="font-bold text-gray-900 tabular-nums">
-                  {metrics.totalCampaigns}
-                </span>{" "}
-                listed campaigns.
-              </p>
-            )}
-            <Link
-              to="/explore"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-green-600 hover:bg-green-700 text-white text-sm font-semibold active:scale-[0.98] transition-all duration-200 shadow-sm"
-            >
-              <span>Find a Cause to Support</span>
-              <svg
-                className="w-4 h-4"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2.2"
-                  d="M13 7l5 5m0 0l-5 5m5-5H6"
-                />
-              </svg>
-            </Link>
-          </div>
-
-          <div className="lg:col-span-7">
-            <div className="bg-white border border-gray-200/90 rounded-2xl p-6 sm:p-8 shadow-sm">
-              <div className="grid grid-cols-1 sm:grid-cols-12 gap-6 items-center">
-                {/* Delicate Hairline Ripple Centerpiece */}
-                <div className="sm:col-span-5 flex flex-col items-center justify-center py-4">
-                  <div className="relative flex items-center justify-center w-36 h-36">
-                    <div className="absolute inset-0 rounded-full border border-green-400/50 animate-ripple pointer-events-none" />
-                    <div className="absolute inset-3 rounded-full border border-green-400/60 animate-ripple delay-300 pointer-events-none" />
-                    <div className="w-20 h-20 rounded-full bg-green-50 border border-green-200 flex items-center justify-center relative z-10">
-                      <div className="w-14 h-14 rounded-full bg-green-600 text-white flex items-center justify-center shadow-md shadow-green-600/25">
-                        <svg
-                          className="w-6 h-6"
-                          fill="none"
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth="2"
-                            d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
-                          />
-                        </svg>
-                      </div>
-                    </div>
-                  </div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-green-700 mt-1">
-                    One Verified Backing
-                  </p>
-                </div>
-
-                {/* Connected Outcome Flow */}
-                <div className="sm:col-span-7 relative pl-7 space-y-5 before:content-[''] before:absolute before:left-[11px] before:top-3 before:bottom-3 before:w-px before:bg-green-200">
-                  <div className="relative p-4 rounded-xl bg-gray-50 border border-gray-100 hover:border-green-200 transition-colors">
-                    <span className="absolute -left-7 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-white border-2 border-green-600 text-[10px] font-bold text-green-700 flex items-center justify-center">
-                      1
-                    </span>
-                    <h3 className="text-sm font-bold text-gray-950">
-                      Instant Verification
-                    </h3>
-                    <p className="text-xs text-gray-600 mt-0.5 leading-relaxed">
-                      Razorpay signature is verified server-side before recording
-                      the pledge.
-                    </p>
-                  </div>
-
-                  <div className="relative p-4 rounded-xl bg-gray-50 border border-gray-100 hover:border-green-200 transition-colors">
-                    <span className="absolute -left-7 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-white border-2 border-green-600 text-[10px] font-bold text-green-700 flex items-center justify-center">
-                      2
-                    </span>
-                    <h3 className="text-sm font-bold text-gray-950">
-                      Real-Time Momentum
-                    </h3>
-                    <p className="text-xs text-gray-600 mt-0.5 leading-relaxed">
-                      Campaign progress updates immediately and the creator gets
-                      a live notification.
-                    </p>
-                  </div>
-
-                  <div className="relative p-4 rounded-xl bg-gray-50 border border-gray-100 hover:border-green-200 transition-colors">
-                    <span className="absolute -left-7 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-white border-2 border-green-600 text-[10px] font-bold text-green-700 flex items-center justify-center">
-                      3
-                    </span>
-                    <h3 className="text-sm font-bold text-gray-950">
-                      Transparent Record
-                    </h3>
-                    <p className="text-xs text-gray-600 mt-0.5 leading-relaxed">
-                      A downloadable PDF invoice is issued and stored in the
-                      backer&apos;s dashboard.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Fundora Galaxy */}
-      <section className="relative px-4 sm:px-8 lg:px-10 py-16 sm:py-20 bg-[#0d1f16] text-white overflow-hidden">
-        <div className="absolute inset-0 z-0 pointer-events-none" aria-hidden="true">
-          {GALAXY_STARS.map((star, i) => (
-            <div
-              key={i}
-              className={`absolute ${star.size} bg-green-200 rounded-full opacity-50 animate-float-star`}
-              style={{
-                top: star.top,
-                left: star.left,
-                animationDelay: star.delay,
-              }}
-            />
-          ))}
-        </div>
-
-        <div className="relative z-10 max-w-2xl mx-auto text-center">
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-white mb-4">
-            Ready to bring your project to life?
-          </h2>
-          <p className="text-base sm:text-lg text-green-100/85 mb-8 leading-relaxed">
-            Whether you are raising funds for a community initiative or backing
-            someone else&apos;s idea, start directly on Fundora.
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-3.5">
-            <Link
-              to={startCampaignPath}
-              className="px-6 py-3 rounded-xl bg-green-600 hover:bg-green-500 text-white text-sm sm:text-base font-semibold active:scale-[0.98] transition-all duration-200"
-            >
-              Launch Your Campaign
-            </Link>
-            <Link
-              to="/explore"
-              className="px-6 py-3 rounded-xl border border-green-300/30 bg-white/5 hover:bg-white/10 text-white text-sm sm:text-base font-semibold active:scale-[0.98] transition-all duration-200"
-            >
-              Explore Projects
-            </Link>
-          </div>
-        </div>
-      </section>
+      {/* Fundora Galaxy — Interactive Canvas Constellation Network */}
+      <GalaxyConstellationCTA startCampaignPath={startCampaignPath} />
     </div>
   );
 }

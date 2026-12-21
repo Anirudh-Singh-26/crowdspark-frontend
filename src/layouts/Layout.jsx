@@ -166,9 +166,9 @@ const Layout = () => {
             </div>
           </div>
 
-          <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-gray-500">
+          <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-gray-500 text-center sm:text-left">
             <p>© {new Date().getFullYear()} Fundora. All rights reserved.</p>
-            <div className="flex flex-wrap items-center gap-4">
+            <div className="flex flex-wrap items-center justify-center sm:justify-end gap-x-4 gap-y-1.5">
               <Link to="/privacy" className="hover:text-gray-800 transition-colors">
                 Privacy
               </Link>

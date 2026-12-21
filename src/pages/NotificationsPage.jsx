@@ -121,8 +121,8 @@ export default function NotificationsPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Left Filter & Summary Rail */}
           <aside className="lg:col-span-3 space-y-4 lg:sticky lg:top-24">
-            <div className="bg-white border border-gray-200 rounded-2xl p-5 space-y-3">
-              <p className="text-xs font-bold uppercase tracking-wider text-gray-500">
+            <div className="bg-white border border-gray-200 rounded-2xl p-3 sm:p-5 flex lg:flex-col gap-2 lg:gap-3 overflow-x-auto no-scrollbar lg:overflow-visible">
+              <p className="hidden lg:block text-xs font-bold uppercase tracking-wider text-gray-500">
                 Filter
               </p>
               <button
@@ -131,7 +131,7 @@ export default function NotificationsPage() {
                   setFilter("all");
                   setPage(1);
                 }}
-                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+                className={`shrink-0 lg:w-full flex items-center justify-between gap-2 px-3.5 py-2 lg:py-2.5 rounded-xl text-sm font-semibold transition-colors whitespace-nowrap ${
                   filter === "all"
                     ? "bg-green-50 text-green-800 border border-green-200"
                     : "text-gray-700 hover:bg-gray-50 border border-transparent"
@@ -148,7 +148,7 @@ export default function NotificationsPage() {
                   setFilter("unread");
                   setPage(1);
                 }}
-                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+                className={`shrink-0 lg:w-full flex items-center justify-between gap-2 px-3.5 py-2 lg:py-2.5 rounded-xl text-sm font-semibold transition-colors whitespace-nowrap ${
                   filter === "unread"
                     ? "bg-green-50 text-green-800 border border-green-200"
                     : "text-gray-700 hover:bg-gray-50 border border-transparent"
@@ -161,7 +161,7 @@ export default function NotificationsPage() {
               </button>
             </div>
 
-            <div className="bg-white border border-gray-200 rounded-2xl p-5">
+            <div className="hidden lg:block bg-white border border-gray-200 rounded-2xl p-5">
               <p className="text-xs font-bold uppercase tracking-wider text-gray-500 mb-3">
                 Summary
               </p>
@@ -309,7 +309,7 @@ export default function NotificationsPage() {
           role="dialog"
           aria-modal="true"
         >
-          <div className="animate-fade-in bg-white border border-gray-200 rounded-2xl max-w-md w-full p-6 shadow-xl">
+          <div className="animate-fade-in bg-white border border-gray-200 rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-xl">
             <h3 className="text-lg font-bold text-gray-950 mb-2">
               Clear all notifications?
             </h3>
